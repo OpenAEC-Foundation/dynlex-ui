@@ -24,6 +24,8 @@ class ExportTests(unittest.TestCase):
                 manifest = json.loads(package.read('sdk.json'))
                 self.assertEqual(manifest['schema'], 1)
                 self.assertEqual(manifest['package'], 'dynlex-ui')
+                self.assertEqual(manifest['exports'], {'*': 'ui/*'})
+                self.assertIn('dynlex-package.json', manifest['files'])
                 self.assertEqual(set(package.namelist()), set(manifest['files']) | {'sdk.json'})
                 self.assertIn('ui/browser.dl', manifest['files'])
                 self.assertIn('ui/native.dl', manifest['files'])

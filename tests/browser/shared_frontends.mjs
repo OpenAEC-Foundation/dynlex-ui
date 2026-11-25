@@ -39,7 +39,7 @@ const temporary=await fs.mkdtemp(path.join(os.tmpdir(),'dynlex-shader-descriptio
 try {
   for(const level of ['-O0','-O2']) {
     const output=path.join(temporary,'descriptions.wasm');
-    const log=execFileSync(path.join(core,'build/dynlex'),[entry,'--emit-wasm',level,'-o',output],
+    const log=execFileSync(path.join(core,'build/dynlex'),[entry,'--no-incremental','--emit-wasm',level,'-o',output],
       {cwd:root,encoding:'utf8',timeout:60000,stdio:['ignore','pipe','pipe']});
     assert.equal(log,'');
     await verify(await fs.readFile(output),'native compiler '+level);
