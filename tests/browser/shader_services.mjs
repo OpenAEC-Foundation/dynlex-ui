@@ -18,7 +18,7 @@ const renderer={
   render(width,height){calls.push(['render',width,height]);return texture;},
   close(){closed++;}
 };
-const gpu={backend:'webgpu',async shader(owner,description){assert.equal(owner,surface);calls.push(['create',description]);return renderer;}};
+const gpu={backend:'webgpu',async ready(){},async shader(owner,description){assert.equal(owner,surface);calls.push(['create',description]);return renderer;}};
 const service=createGraphicsServices({gpu,surfaces,resources,id:()=>++sequence,memory,base:'https://assets.invalid/project/'});
 const fetch=globalThis.fetch;
 globalThis.fetch=async url=>{
@@ -73,5 +73,15 @@ try {
   const another=await service.request(description,{signal:new AbortController().signal},surface);
   service.closeSurface(surface);
   assert.equal(service.owns(another.resource),false);assert.equal(closed,2);
+  const controller=new AbortController();let waiting=false;
+  gpu.ready=(owner,signal)=>new Promise((resolve,reject)=>{
+    assert.equal(owner,surface);assert.equal(signal,controller.signal);waiting=true;
+    signal.addEventListener('abort',()=>reject(signal.reason),{once:true});
+  });
+  const pending=service.request(description,{signal:controller.signal},surface);
+  while(!waiting) await new Promise(resolve=>setTimeout(resolve,0));
+  controller.abort();await assert.rejects(pending,{name:'AbortError'});
+  assert.equal(closed,3,'Cancelling an upload during context loss retained its shader');
+  assert.equal(resources.size,0);
 } finally {globalThis.fetch=fetch;}
 console.log('Shader services transfer raw streams and draw records, load typed assets and enforce surface ownership.');

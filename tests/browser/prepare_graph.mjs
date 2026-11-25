@@ -18,7 +18,7 @@ execFileSync(process.execPath,[path.join(core,'tests/web/shader_uniforms.mjs'),s
   path.join(output,'__tests__/shader-uniforms.json')],{cwd:root,stdio:'inherit',timeout:60000});
 execFileSync(process.execPath,[path.join(core,'tests/web/shader_derivatives.mjs'),shippedCompiler,
   path.join(output,'__tests__/shader-derivatives.json')],{cwd:root,stdio:'inherit',timeout:60000});
-for(const name of ['shader_graph_rendering.mjs','shader_fixtures.mjs','rendering.mjs','scene_rendering.mjs','pipeline_rendering.mjs','lighting_rendering.mjs','sampling_rendering.mjs','derivative_rendering.mjs'])
+for(const name of ['shader_graph_rendering.mjs','shader_fixtures.mjs','rendering.mjs','context_loss.mjs','scene_rendering.mjs','pipeline_rendering.mjs','lighting_rendering.mjs','sampling_rendering.mjs','derivative_rendering.mjs'])
   await fs.copyFile(path.join(root,'tests/browser',name),path.join(output,'__tests__',name));
 await fs.copyFile(path.join(root,'tests/browser/shader_resources.html'),path.join(output,'index.html'));
 await fs.cp(path.join(root,'platform/browser'),path.join(output,'platform'),{recursive:true});

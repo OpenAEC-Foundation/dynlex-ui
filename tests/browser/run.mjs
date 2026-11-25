@@ -16,10 +16,14 @@ const graphicsMode = process.argv[3] || 'system';
 assert(['system', 'webgpu', 'webgl-no-adapter', 'webgl-no-api'].includes(graphicsMode));
 assert(process.argv[4], 'Pass the compiler checkout after the graphics mode');
 const compiler=path.resolve(process.argv[4]);
+const recoveryOnly=process.argv.includes('--context-loss-only');
+const verifier=process.argv.slice(5).find(argument=>argument!=='--context-loss-only');
 const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'dynlex-ui-chrome-'));
 try {
+  if(!recoveryOnly) {
   execFileSync(process.execPath,[path.join(compiler,'tests/web/shader_uniforms.mjs'),path.join(compiler,'src/web/ide/public/compiler'),path.join(profile,'shader-uniforms.json')],{timeout:60000});
   await prepareScene(compiler,profile);
+  }
 } catch(error) {await fs.rm(profile,{recursive:true,force:true});throw error;}
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json',
   '.wasm': 'application/wasm', '.ttf': 'font/ttf', '.svg': 'image/svg+xml',
@@ -30,6 +34,10 @@ const server = http.createServer(async (request, response) => {
       response.setHeader('Content-Type', 'text/javascript');
       response.end(await fs.readFile(new URL('./rendering.mjs', import.meta.url)));
       return;
+    }
+    if(request.url === '/__tests__/context_loss.mjs') {
+      response.setHeader('Content-Type','text/javascript');
+      response.end(await fs.readFile(new URL('./context_loss.mjs',import.meta.url)));return;
     }
     if(request.url === '/__tests__/shader-uniforms.json') {
       response.setHeader('Content-Type','application/json');
@@ -303,8 +311,8 @@ try {
       if (resources.size !== 0) throw new Error('Closing the font retained masks');
     })()`);
 
-  } else if (process.argv[5]) {
-    const {verify} = await import(pathToFileURL(path.resolve(process.argv[5])));
+  } else if (verifier) {
+    const {verify} = await import(pathToFileURL(path.resolve(verifier)));
     await verify({click,key,evaluate,command,waitFor,settled,screenshot});
   } else if (example === 'commands') {
     const {verifyCommands}=await import('./commands.mjs');
@@ -331,13 +339,17 @@ try {
   await pause(400);
   assert.equal((await evaluate('window.uiTest.stats()[0]')).paints, idle, 'Animations must settle');
   assert.equal(errors.length, 0, JSON.stringify(errors));
+  if(graphicsMode.startsWith('webgl-')) {
+    const {verifyApplicationRecovery}=await import('./context_loss.mjs');
+    await verifyApplicationRecovery({evaluate,waitFor,settled,screenshot},example);
+  }
   await evaluate('import("/platform/start.js").then(({application}) => application.close())');
   assert.deepEqual(await evaluate('window.uiTest.stats()'), []);
   assert.equal(await evaluate('document.querySelectorAll("canvas, textarea").length'), 0);
   await pause(100);
   assert.equal(errors.length, 0, JSON.stringify(errors));
-  await evaluate('import("/__tests__/rendering.mjs").then(async module => { await module.verifyRendering(); await module.verifyShaderBuffers(); await module.verifyShaderUniforms(); await module.verifyCompiledShaderUniforms(); await module.verifyFailureBoundaries(); })');
-  await evaluate('import("/__tests__/scene-rendering.mjs").then(module => module.verifySceneBuffers())');
+  await evaluate(`import("/__tests__/rendering.mjs").then(async module => { await module.verifyRendering(); await module.verifyShaderBuffers(); await module.verifyShaderUniforms(); ${recoveryOnly?'':'await module.verifyCompiledShaderUniforms();'} await module.verifyContextLoading(); await module.verifyFailureBoundaries(); })`);
+  if(!recoveryOnly) await evaluate('import("/__tests__/scene-rendering.mjs").then(module => module.verifySceneBuffers())');
   assert.equal(errors.length, 0, JSON.stringify(errors));
   console.log(JSON.stringify({ example, graphicsMode, before, after, errors }));
 } catch (error) {

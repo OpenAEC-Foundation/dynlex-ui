@@ -6,6 +6,7 @@ import {verifyPipelineDraws} from './pipeline_rendering.mjs';
 import {verifyLighting} from './lighting_rendering.mjs';
 import {verifyEnvironmentSampling} from './sampling_rendering.mjs';
 import {verifyDerivatives,verifyGeometryRoughness} from './derivative_rendering.mjs';
+import {restoreSurface} from './context_loss.mjs';
 
 const draw=count=>({count,instances:1,first:0,vertexOffset:0,instanceOffset:0,indexed:false,pipeline:0});
 const layout={arrayStride:16,stepMode:'vertex',attributes:[{shaderLocation:0,offset:0,format:'float32x4'}]};
@@ -69,6 +70,7 @@ async function verify(backend,fixture,stages) {
     values.uv=[0.5,0.5];check(frame(),[0.5,0.5,0.5],backend+' shadow PCF');
     shader.passEnabled(0,false);shader.draws(0,new Uint32Array());
     values.uv=[0.75,0.5];check(frame(),[1,1,1],backend+' disabled shadow retains depth');
+    if(surface.gl) {await restoreSurface(gpu,surface);check(frame(),[1,1,1],backend+' restored retained shadow');}
     shader.passEnabled(0,true);check(frame(),[0,0,0],backend+' enabled shadow clears removed geometry');
     shader.draws(0,new Uint32Array([6,1,0,0,0,0,0]));
     assertPassErrors(shader);
@@ -76,6 +78,7 @@ async function verify(backend,fixture,stages) {
     values.mode=[4];check(frame(),[0.5,0.25,0.25],backend+' signed HDR');
     values.mode=[0];values.uv=[0.25,0.25];check(frame(24),[1,1,0],backend+' resized graph');
     check(frame(8),[1,1,0],backend+' fixed assets after resize');
+    if(surface.gl) {await restoreSurface(gpu,surface);check(frame(8),[1,1,0],backend+' restored sampled images, samplers and multisample targets');}
     // Exercise the opposite cull mode with the same translated vertex winding.
     descriptor.passes[1].pipelines[0].cullMode='front';
     const culled=await gpu.shader(surface,descriptor);

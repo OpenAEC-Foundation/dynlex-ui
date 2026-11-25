@@ -135,6 +135,6 @@ export async function createWebGpu(device, reportError) {
     surface.uniform.destroy();
     if (surface.buffer) surface.buffer.destroy();
   }
-  return { surface, present, mask, image, shader, retire, releaseSurface,
+  return { surface, present, mask, image, shader, retire, releaseSurface,async ready(surface,signal){signal?.throwIfAborted();},
     close() { closed = true; device.queue.onSubmittedWorkDone().then(() => device.destroy()); } };
 }

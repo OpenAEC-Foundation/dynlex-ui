@@ -1,6 +1,7 @@
 import { createWebGlProgram } from "./graphics-backend.js";
 import { clippedCommands } from "./draw-buffer.js";
-import { createWebGlShader } from './shader-webgl.js';
+import {createRestorableWebGlShader} from './webgl-shader-recovery.js';
+import {createWebGlRecovery} from './webgl-recovery.js';
 
 const vertexShader = `#version 300 es
 precision highp float;
@@ -49,7 +50,7 @@ void main() {
   color = vec4(srgb, 1.0);
 }`;
 
-export function createWebGl(reportError) {
+export function createWebGl(reportError,{suspend=()=>{},resume=()=>{}}={}) {
   function surface(canvas) {
     const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false });
     if (!gl) throw new Error("Neither a WebGPU device nor a WebGL2 context is available");
@@ -59,56 +60,71 @@ export function createWebGl(reportError) {
       gl.deleteVertexArray(array); gl.deleteVertexArray(empty);
       gl.deleteProgram(program); gl.deleteProgram(copy);
     };
-    try {
-      program = createWebGlProgram(gl, vertexShader, fragmentShader);
-      copy = createWebGlProgram(gl, copyVertexShader, copyFragmentShader);
-      buffer = gl.createBuffer(); array = gl.createVertexArray(); empty = gl.createVertexArray();
-      framebuffer = gl.createFramebuffer();
-      if (!buffer || !array || !empty || !framebuffer) throw new Error("WebGL could not allocate UI resources");
-      gl.bindVertexArray(array);
-      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-      for (const [location, count, offset] of [[0, 2, 0], [1, 2, 8], [2, 4, 16]]) {
-        gl.enableVertexAttribArray(location);
-        gl.vertexAttribPointer(location, count, gl.FLOAT, false, 32, offset);
-      }
-      const lost = () => reportError(new Error("The WebGL rendering context was lost"));
-      canvas.addEventListener("webglcontextlost", lost);
-      return { gl, program, copy, buffer, array, empty, framebuffer, lost, destroy,
-        viewport: gl.getUniformLocation(program, "viewport"), colored: gl.getUniformLocation(program, 'colored'),
-        target: null, targetWidth: 0, targetHeight: 0 };
-    } catch (error) {
-      destroy();
-      throw error;
-    }
+    const value={gl,get suspended(){return value.recovery.suspended;}};
+    const initialize=()=>{
+      // The browser has already freed objects from the previous context.
+      program=null;copy=null;buffer=null;array=null;empty=null;framebuffer=null;
+      if(value.target) value.target.destroy();
+      value.target=null;value.targetWidth=0;value.targetHeight=0;value.capacity=0;
+      try {
+        program = createWebGlProgram(gl, vertexShader, fragmentShader);
+        copy = createWebGlProgram(gl, copyVertexShader, copyFragmentShader);
+        buffer = gl.createBuffer(); array = gl.createVertexArray(); empty = gl.createVertexArray();
+        framebuffer = gl.createFramebuffer();
+        if (!buffer || !array || !empty || !framebuffer) throw new Error("WebGL could not allocate UI resources");
+        gl.bindVertexArray(array);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        for (const [location, count, offset] of [[0, 2, 0], [1, 2, 8], [2, 4, 16]]) {
+          gl.enableVertexAttribArray(location);
+          gl.vertexAttribPointer(location, count, gl.FLOAT, false, 32, offset);
+        }
+        Object.assign(value,{program,copy,buffer,array,empty,framebuffer,destroy,
+          viewport: gl.getUniformLocation(program, "viewport"), colored: gl.getUniformLocation(program, 'colored')});
+      } catch(error) {destroy();throw error;}
+    };
+    initialize();
+    value.recovery=createWebGlRecovery(gl,canvas,{suspend:()=>suspend(value),resume:()=>resume(value),error:reportError},initialize);
+    return value;
   }
 
-  function texture(gl, width, height, format, pixels) {
-    const handle = gl.createTexture();
-    if (!handle) throw new Error("WebGL could not allocate a UI texture");
-    gl.bindTexture(gl.TEXTURE_2D, handle);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texStorage2D(gl.TEXTURE_2D, 1, format, width, height);
-    if (pixels !== null) {
-      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, width, height,
-        format === gl.R8 ? gl.RED : gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-    }
-    return { handle, destroy() { gl.deleteTexture(handle); } };
+  function texture(surface, width, height, format, pixels) {
+    const {gl,recovery}=surface;
+    let source=pixels===null?null:pixels.slice(),generation=-1;
+    const result={handle:null,destroy(){
+      untrack();
+      if(generation===recovery.contextGeneration) gl.deleteTexture(result.handle);
+      result.handle=null;source=null;
+    }};
+    const restore=()=>{
+      const handle=gl.createTexture();
+      if (!handle) throw new Error("WebGL could not allocate a UI texture");
+      gl.bindTexture(gl.TEXTURE_2D, handle);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, format, width, height);
+      if (source !== null) {
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, width, height,
+          format === gl.R8 ? gl.RED : gl.RGBA, gl.UNSIGNED_BYTE, source);
+      }
+      result.handle=handle;generation=recovery.contextGeneration;
+    };
+    const untrack=recovery.track({restore,destroy:()=>result.destroy()});
+    try {if(!recovery.suspended) restore();}
+    catch(error) {result.destroy();throw error;}
+    return result;
   }
 
   function mask(surface, pixels, width, height) {
-    return { texture: texture(surface.gl, width, height, surface.gl.R8, pixels), width, height, colored: false };
+    return { texture: texture(surface, width, height, surface.gl.R8, pixels), width, height, colored: false };
   }
   function image(surface, pixels, width, height) {
-    return { texture: texture(surface.gl, width, height, surface.gl.SRGB8_ALPHA8, pixels), width, height, colored: true };
+    return { texture: texture(surface, width, height, surface.gl.SRGB8_ALPHA8, pixels), width, height, colored: true };
   }
-  function shader(surface, descriptor) {
-    return createWebGlShader(surface.gl, descriptor, record => ({
-      texture: record.storage, width: record.width, height: record.height, colored: true
-    }));
+  function shader(surface,descriptor,signal) {
+    return createRestorableWebGlShader(surface,descriptor,signal);
   }
 
   function present(surface, width, height, scale) {
@@ -119,7 +135,7 @@ export function createWebGl(reportError) {
     if (surface.targetWidth !== canvas.width || surface.targetHeight !== canvas.height) {
       if (surface.target) surface.target.destroy();
       // Match Vulkan/WebGPU: blend in linear light, store in an sRGB attachment.
-      surface.target = texture(gl, canvas.width, canvas.height, gl.SRGB8_ALPHA8, null);
+      surface.target = texture(surface, canvas.width, canvas.height, gl.SRGB8_ALPHA8, null);
       surface.targetWidth = canvas.width; surface.targetHeight = canvas.height;
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, surface.target.handle, 0);
       if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
@@ -158,10 +174,10 @@ export function createWebGl(reportError) {
   }
 
   function releaseSurface(surface) {
-    surface.canvas.removeEventListener("webglcontextlost", surface.lost);
-    if (surface.target) surface.target.destroy();
+    surface.recovery.close();
     surface.destroy();
   }
 
-  return { surface, mask, image, shader, present, releaseSurface, retire(resource) { resource.destroy(); }, close() {} };
+  return {surface,mask,image,shader,present,releaseSurface,ready(surface,signal){return surface.recovery.ready(signal);},
+    retire(resource){resource.destroy();},close(){}};
 }

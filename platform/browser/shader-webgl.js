@@ -33,7 +33,7 @@ function validateAttributes(gl,program,layouts) {
 
 const emptyFragment='#version 300 es\nprecision highp float;void main(){}';
 
-export async function createWebGlShader(gl,descriptor,target) {
+export async function createWebGlShader(gl,descriptor,target,{rendered=()=>{},current=()=>true}={}) {
   const assets=createShaderAssets(descriptor.assets,webGlShaderAssetDriver(gl)),passes=[];
   const provoking=gl.getExtension('WEBGL_provoking_vertex');
   let output=null,closed=false;
@@ -107,13 +107,20 @@ export async function createWebGlShader(gl,descriptor,target) {
       }
       if(pass.textures.length>gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS)) throw new Error('Shader sampled resources exceed device limits');
     }
-  } catch(error) {for(const pass of passes) dispose(pass);assets.close();throw error;}
+  } catch(error) {if(current()) {for(const pass of passes) dispose(pass);assets.close();}throw error;}
   const active=()=>{if(closed) throw new Error('The shader program is closed');};
   const passAt=index=>{
     active();if(!Number.isInteger(index)||index<0||index>=passes.length) throw new Error('Unknown shader pass');
     return passes[index];
   };
+  const resize=(width,height)=>{
+    active();
+    if(!Number.isInteger(width)||!Number.isInteger(height)||width<=0||height<=0||Math.max(width,height)>gl.getParameter(gl.MAX_TEXTURE_SIZE))
+      throw new Error('Shader target dimensions exceed device limits');
+    assets.resize(width,height);
+  };
   return {
+    resize,
     vertexBuffer(index,slot,data) {const pass=passAt(index);gl.bindVertexArray(pass.array);pass.geometry.vertexBuffer(slot,data);},
     indexBuffer(index,data) {const pass=passAt(index);gl.bindVertexArray(pass.array);pass.geometry.indexBuffer(data);},
     draws(index,data) {passAt(index).geometry.draws(data);},
@@ -125,12 +132,10 @@ export async function createWebGlShader(gl,descriptor,target) {
     uniformBuffer(index,group,binding,scalar,rows,columns,bytes) {passAt(index).uniforms.upload(group,binding,scalar,rows,columns,bytes);},
     render(width,height) {
       active();
-      if(!Number.isInteger(width)||!Number.isInteger(height)||width<=0||height<=0||Math.max(width,height)>gl.getParameter(gl.MAX_TEXTURE_SIZE))
-        throw new Error('Shader target dimensions exceed device limits');
+      resize(width,height);
       for(const pass of passes) pass.uniforms.requireReady();
       const plans=passes.map(pass=>pass.primitives===null?pass.geometry.commands:pass.primitives.prepare(pass.geometry));
       if(provoking!==null) provoking.provokingVertexWEBGL(provoking.FIRST_VERTEX_CONVENTION_WEBGL);
-      assets.resize(width,height);
       const record=assets.image(descriptor.output);
       if(output===null||output.texture!==record.storage) output=target(record);
       for(const [index,pass] of passes.entries()) {
@@ -175,11 +180,12 @@ export async function createWebGlShader(gl,descriptor,target) {
           else gl.drawArraysInstanced(pass.topology,command.first,command.count,command.instances);
         }
         pass.targets.end();
+        rendered(index);
         for(let unit=0;unit<pass.textures.length;unit++) gl.bindSampler(unit,null);
       }
       gl.activeTexture(gl.TEXTURE0);gl.disable(gl.CULL_FACE);gl.disable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);
       gl.bindFramebuffer(gl.FRAMEBUFFER,null);return output;
     },
-    close() {active();closed=true;for(const pass of passes) dispose(pass);assets.close();}
+    close() {active();closed=true;if(current()) {for(const pass of passes) dispose(pass);assets.close();}passes.length=0;}
   };
 }

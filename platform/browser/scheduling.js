@@ -2,14 +2,14 @@
 export function createUiScheduling({hidden=()=>document.hidden,
   frame=requestAnimationFrame,cancelFrame=cancelAnimationFrame,enqueue=queueMicrotask,error}) {
   function run(surface) {
-    if(surface.closed) return;
+    if(surface.closed || surface.suspended) return;
     try {
       const continuing=surface.tick(surface.view);
       if(continuing && !surface.closed && !hidden()) schedule(surface);
-    } catch(failure) { error(failure); }
+    } catch(failure) { if(!surface.suspended) error(failure); }
   }
   function schedule(surface) {
-    if(surface.closed || !surface.tick) return;
+    if(surface.closed || surface.suspended || !surface.tick) return;
     if(hidden()) {
       if(surface.raf!==null) { cancelFrame(surface.raf);surface.raf=null; }
       if(surface.background!==null) return;

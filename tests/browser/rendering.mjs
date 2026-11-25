@@ -1,5 +1,6 @@
 import { createGpu } from '/platform/gpu.js';
 import {shaderPass,shaderProgram,shaderImage,shaderState,shaderColor,shaderDepth,additiveBlend} from './shader_fixtures.mjs';
+import {restoreSurface} from './context_loss.mjs';
 
 // Pixel checks use the public submission ABI, independent of application layout.
 export async function verifyRendering() {
@@ -8,12 +9,18 @@ export async function verifyRendering() {
   const canvas = document.createElement('canvas');
   canvas.width = 96; canvas.height = 72;
   const surface = gpu.surface(canvas);
-  const mask = gpu.mask(surface, new Uint8Array(6).fill(128), 3, 2);
-  const image = gpu.image(surface, new Uint8Array([255, 0, 0, 128]), 1, 1);
-  const shader = await gpu.shader(surface, shaderProgram([shaderPass({ vertex: null, vertexBuffers: [], draws: [{count:3,instances:1,first:0,vertexOffset:0,instanceOffset:0,indexed:false,pipeline:0}], uniforms: [],
+  const maskPixels=new Uint8Array(6).fill(128),imagePixels=new Uint8Array([255,0,0,128]);
+  const mask = gpu.mask(surface, maskPixels, 3, 2);
+  const image = gpu.image(surface, imagePixels, 1, 1);
+  maskPixels.fill(0);imagePixels.fill(0);
+  const shader = await gpu.shader(surface, shaderProgram([shaderPass({ vertex: null, vertexBuffers: [], draws: [{count:3,instances:1,first:0,vertexOffset:0,instanceOffset:0,indexed:false,pipeline:0}],
+    uniforms:[{name:'blue',group:0,binding:0,type:{scalar:'float32',rows:1,columns:4}}],glslUniforms:[{name:'Base',group:0,binding:0}],
+    resources:[{name:'paint',group:0,binding:1,kind:'texture',dimension:'2d',sampleType:'float'},
+      {name:'point',group:0,binding:2,kind:'sampler',comparison:false}],
+    glslBindings:[{name:'paint',texture:{group:0,binding:1},sampler:{group:0,binding:2}}],
     topology: 'triangle-list', fragment: gpu.backend === 'webgpu'
-      ? '@fragment fn main() -> @location(0) vec4f { return vec4f(0,0,1,1); }'
-      : '#version 300 es\nprecision highp float;out vec4 color;void main(){color=vec4(0,0,1,1);}'
+      ? '@group(0) @binding(0) var<uniform> blue:vec4f;@group(0) @binding(1) var paint:texture_2d<f32>;@group(0) @binding(2) var point:sampler;@fragment fn main() -> @location(0) vec4f { return vec4f(0,0,textureSample(paint,point,vec2f(0.5)).b*blue.x,1); }'
+      : '#version 300 es\nprecision highp float;layout(std140) uniform Base{vec4 blue;};uniform sampler2D paint;out vec4 color;void main(){color=vec4(0,0,texture(paint,vec2(0.5)).b*blue.x,1);}'
   }), shaderPass({ vertex: gpu.backend === 'webgpu'
       ? '@vertex fn main(@location(0) position: vec4f) -> @builtin(position) vec4f { return position; }'
       : '#version 300 es\nlayout(location=0) in vec4 position;void main(){gl_Position=position;}',
@@ -25,10 +32,20 @@ export async function verifyRendering() {
     fragment: gpu.backend === 'webgpu'
       ? '@group(1) @binding(5) var<uniform> gain:vec4f;@fragment fn main()->@location(0) vec4f{return vec4f(gain.x,0,0,0);}'
       : '#version 300 es\nprecision highp float;layout(std140) uniform Settings{vec4 _group_1_binding_5_fs;};out vec4 color;void main(){color=vec4(_group_1_binding_5_fs.x,0,0,0);}'
-  })], [shaderImage('depth','depth24plus')]));
-  shader.vertexBuffer(1, 0, new Float32Array([-1,-1,0,1, 3,-1,0,1, -1,3,0,1]));
-  shader.uniformBuffer(1,1,5,0,1,4,new Uint8Array(new Float32Array([0.25,0,0,0]).buffer));
+  })], [shaderImage('depth','depth24plus'),shaderImage('paint','rgba8unorm',1,{kind:'fixed',width:1,height:1}),
+    {kind:'sampler',name:'point',minFilter:'nearest',magFilter:'nearest',mipmapFilter:'nearest',
+      addressModeU:'clamp-to-edge',addressModeV:'clamp-to-edge',addressModeW:'clamp-to-edge',
+      lodMinClamp:0,lodMaxClamp:0,compare:'none',maxAnisotropy:1}]));
+  const positions=new Float32Array([-1,-1,0,1,3,-1,0,1,-1,3,0,1]);
+  const gain=new Uint8Array(new Float32Array([0.25,0,0,0]).buffer);
+  shader.vertexBuffer(1,0,positions);shader.uniformBuffer(1,1,5,0,1,4,gain);
+  positions.fill(0);gain.fill(0);
+  shader.uniformBuffer(0,0,0,0,1,4,new Uint8Array(new Float32Array([1,0,0,0]).buffer));
+  const paint=new Uint8Array([0,0,255,255]);shader.imageBytes('paint',0,0,paint);paint.fill(0);
   const rendered = shader.render(5, 3);
+  shader.passEnabled(0,false); // Completed bake passes retain GPU results until the context is lost.
+  shader.uniformBuffer(0,0,0,0,1,4,new Uint8Array(new Float32Array([0.125,0,0,0]).buffer));
+  shader.imageBytes('paint',0,0,new Uint8Array([255,0,0,255]));
   const clip = { x: -3, y: 4, width: 43, height: 24 };
   const box = (left, top, width, height, value, alpha, texture, bounds) => {
     const vertices = [];
@@ -38,6 +55,8 @@ export async function verifyRendering() {
     gpu.triangles(surface, new Float32Array(vertices), texture, bounds);
   };
   try {
+    for(let cycle=0;cycle<(surface.gl?3:1);cycle++) {
+    if(cycle!==0) await restoreSurface(gpu,surface);
     gpu.begin(surface, [0, 0, 0]);
     box(0, 0, 64, 48, 0.25, 1, null, clip);
     box(8, 8, 16, 16, 1, 0.5, null, clip);
@@ -69,6 +88,7 @@ export async function verifyRendering() {
       throw new Error(`Shader passes, geometry, uniform groups or texture composition failed: ${purple}`);
     if (surface.gl && surface.gl.getError() !== surface.gl.NO_ERROR) throw new Error('WebGL rendering produced an API error');
     if (errors.length) throw errors[0];
+    }
   } finally {
     gpu.retire(mask.texture);
     gpu.retire(image.texture);
@@ -115,6 +135,48 @@ export async function verifyFailureBoundaries() {
     else delete Navigator.prototype.gpu;
     HTMLCanvasElement.prototype.getContext = getContext;
   }
+}
+
+export async function verifyContextLoading() {
+  const errors=[],gpu=await createGpu(error=>errors.push(error));
+  const canvas=document.createElement('canvas');canvas.width=16;canvas.height=16;
+  const surface=gpu.surface(canvas);let released=false;
+  if(!surface.gl) {gpu.releaseSurface(surface);gpu.close();return;}
+  const gl=surface.gl;
+  const description=shaderProgram([shaderPass({draws:[{count:3,instances:1,first:0,vertexOffset:0,instanceOffset:0,indexed:false,pipeline:0}],
+    fragment:'#version 300 es\nprecision highp float;out vec4 color;void main(){color=vec4(0,0,1,1);}'})]);
+  const loss=()=>new Promise(resolve=>canvas.addEventListener('webglcontextlost',resolve,{once:true}));
+  const wait=async(promise,label)=>{
+    let timer;
+    try {return await Promise.race([promise,new Promise((resolve,reject)=>{
+      timer=setTimeout(()=>reject(new Error(`Timed out during ${label}`)),10000);
+    })]);} finally {clearTimeout(timer);}
+  };
+  try {
+    const extension=gl.getExtension('WEBGL_lose_context'),link=gl.linkProgram.bind(gl);
+    let interrupt=true;
+    gl.linkProgram=program=>{
+      link(program);if(interrupt) {interrupt=false;queueMicrotask(()=>extension.loseContext());}
+    };
+    const lost=loss(),creating=gpu.shader(surface,description);
+    await wait(lost,'shader compilation context loss');gl.linkProgram=link;
+    const image=gpu.image(surface,new Uint8Array([255,0,0,255]),1,1);
+    if(image.texture.handle!==null) throw new Error('A suspended texture upload touched the lost context');
+    // Chrome enables synthetic restoration after the loss event finishes dispatching.
+    await new Promise(resolve=>setTimeout(resolve,20));
+    const ready=gpu.ready(surface);extension.restoreContext();await wait(ready,'restoration with a pending shader');
+    const shader=await wait(creating,'restarting shader compilation');
+    if(image.texture.handle===null) throw new Error('A pending texture was not uploaded after restoration');
+    shader.render(16,16);shader.close();gpu.retire(image.texture);
+    if(gl.getError()!==gl.NO_ERROR) throw new Error('An interrupted shader initialization used stale WebGL objects');
+    const finalLoss=loss();gl.getExtension('WEBGL_lose_context').loseContext();await wait(finalLoss,'surface close context loss');
+    const pending=gpu.shader(surface,description);
+    gpu.releaseSurface(surface);released=true;
+    let rejected=false;
+    try {await pending;} catch(error) {if(error.name!=='AbortError') throw error;rejected=true;}
+    if(!rejected) throw new Error('Closing a suspended surface retained a pending shader request');
+    if(errors.length) throw errors[0];
+  } finally {if(!released) gpu.releaseSurface(surface);gpu.close();}
 }
 
 export async function verifyShaderBuffers() {
@@ -195,6 +257,7 @@ export async function verifyShaderBuffers() {
     let rejected=false;try{frame(1);}catch(error){rejected=/instance/.test(error.message);}
     if(!rejected) throw new Error('Shrinking a bound stream did not reject an out-of-range draw');
     shader.vertexBuffer(0,1,instances);frame(1);expect(34,32,137,0,0);
+    if(surface.gl) {await restoreSurface(gpu,surface);frame(1);expect(34,32,137,0,0);}
     shader.draws(0,new Uint32Array());frame();expect(34,32,0,0,0);
     if(surface.gl&&surface.gl.getError()!==surface.gl.NO_ERROR) throw new Error('Typed shader buffers produced a WebGL API error');
     if(errors.length) throw errors[0];

@@ -39,7 +39,10 @@ export async function createUiHost(root, fontPaths, base, runtimeLoading, option
     root.append(canvas);
     return canvas;
   }
-  const opening = createGpu(reportError).then(gpu => ({gpu, surface:gpu.surface(newCanvas())}));
+  const opening = createGpu(reportError,{
+    suspend:surface=>scheduling.cancel(surface),
+    resume:surface=>{if(surface.tick&&!surface.closed) {send(surface);schedule(surface);}}
+  }).then(gpu => ({gpu, surface:gpu.surface(newCanvas())}));
   const [{gpu, surface}, faces, loadedRuntime] = await Promise.all([
     opening, loadFonts(fontPaths, base), runtimeLoading
   ]);

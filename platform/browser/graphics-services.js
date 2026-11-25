@@ -38,6 +38,7 @@ export function createGraphicsServices({ gpu, surfaces, resources, id, memory, b
         if (!(width > 0 && height > 0)) throw new Error('Image dimensions must be positive');
         const canvas = new OffscreenCanvas(width, height), context = canvas.getContext('2d');
         context.drawImage(image, 0, 0, width, height);
+        await gpu.ready(surface,signal);signal.throwIfAborted();
         return upload(surface, context.getImageData(0, 0, width, height).data, width, height);
       } finally { URL.revokeObjectURL(url); }
     }
@@ -51,8 +52,10 @@ export function createGraphicsServices({ gpu, surfaces, resources, id, memory, b
         ]);
         return { description:{...pass,vertex,fragment},vertices,indices };
       }));
-      const renderer = await gpu.shader(surface,{...payload,passes:prepared.map(pass => pass.description)});
+      signal.throwIfAborted();
+      const renderer = await gpu.shader(surface,{...payload,passes:prepared.map(pass => pass.description)},signal);
       try {
+        await gpu.ready(surface,signal);
         signal.throwIfAborted();
         for (const [index,pass] of prepared.entries()) {
           for (const [slot,data] of pass.vertices.entries()) if (data !== null)
