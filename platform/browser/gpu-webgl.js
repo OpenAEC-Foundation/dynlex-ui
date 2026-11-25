@@ -60,7 +60,7 @@ export function createWebGl(reportError,{suspend=()=>{},resume=()=>{}}={}) {
       gl.deleteVertexArray(array); gl.deleteVertexArray(empty);
       gl.deleteProgram(program); gl.deleteProgram(copy);
     };
-    const value={gl,get suspended(){return value.recovery.suspended;}};
+    const value={gl,destroy,get suspended(){return value.recovery.suspended;}};
     const initialize=()=>{
       // The browser has already freed objects from the previous context.
       program=null;copy=null;buffer=null;array=null;empty=null;framebuffer=null;
@@ -78,12 +78,13 @@ export function createWebGl(reportError,{suspend=()=>{},resume=()=>{}}={}) {
           gl.enableVertexAttribArray(location);
           gl.vertexAttribPointer(location, count, gl.FLOAT, false, 32, offset);
         }
-        Object.assign(value,{program,copy,buffer,array,empty,framebuffer,destroy,
+        Object.assign(value,{program,copy,buffer,array,empty,framebuffer,
           viewport: gl.getUniformLocation(program, "viewport"), colored: gl.getUniformLocation(program, 'colored')});
       } catch(error) {destroy();throw error;}
     };
-    initialize();
     value.recovery=createWebGlRecovery(gl,canvas,{suspend:()=>suspend(value),resume:()=>resume(value),error:reportError},initialize);
+    try {initialize();}
+    catch(error) {if(!gl.isContextLost()) {value.recovery.close();throw error;}}
     return value;
   }
 

@@ -196,6 +196,29 @@ export async function verifyContextLoading() {
   } finally {if(!released) gpu.releaseSurface(surface);gpu.close();}
 }
 
+export async function verifyContextCreation() {
+  const errors=[],gpu=await createGpu(error=>errors.push(error));
+  if(gpu.backend!=='webgl') {gpu.close();return;}
+  const canvas=document.createElement('canvas');canvas.width=16;canvas.height=16;
+  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false});
+  const extension=gl.getExtension('WEBGL_lose_context'),allocate=gl.createShader.bind(gl);
+  const lost=new Promise(resolve=>canvas.addEventListener('webglcontextlost',resolve,{once:true}));
+  let interrupt=true,surface;
+  gl.createShader=type=>{
+    if(interrupt) {interrupt=false;extension.loseContext();return null;}
+    return allocate(type);
+  };
+  try {
+    surface=gpu.surface(canvas);
+    const event=await lost;
+    await new Promise(resolve=>setTimeout(resolve,20));
+    if(!event.defaultPrevented) throw new Error('Initial surface creation did not enable restoration');
+    const ready=gpu.ready(surface);extension.restoreContext();await ready;
+    gpu.begin(surface,[0.25,0,0]);gpu.present(surface,16,16,1);
+    if(gl.getError()!==gl.NO_ERROR||errors.length) throw new Error('A loss during surface initialization did not recover');
+  } finally {gl.createShader=allocate;if(surface!==undefined) gpu.releaseSurface(surface);gpu.close();}
+}
+
 export async function verifyShaderBuffers() {
   const errors=[],gpu=await createGpu(error=>errors.push(error));
   const canvas=document.createElement('canvas');canvas.width=128;canvas.height=64;
