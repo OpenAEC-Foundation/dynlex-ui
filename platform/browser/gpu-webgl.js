@@ -1,7 +1,7 @@
 import { createWebGlProgram } from "./graphics-backend.js";
 import { clippedCommands } from "./draw-buffer.js";
 import {createRestorableWebGlShader} from './webgl-shader-recovery.js';
-import {createWebGlRecovery} from './webgl-recovery.js';
+import {createWebGlRecovery,webGlError,WebGlContextLostError} from './webgl-recovery.js';
 
 const vertexShader = `#version 300 es
 precision highp float;
@@ -71,7 +71,7 @@ export function createWebGl(reportError,{suspend=()=>{},resume=()=>{}}={}) {
         copy = createWebGlProgram(gl, copyVertexShader, copyFragmentShader);
         buffer = gl.createBuffer(); array = gl.createVertexArray(); empty = gl.createVertexArray();
         framebuffer = gl.createFramebuffer();
-        if (!buffer || !array || !empty || !framebuffer) throw new Error("WebGL could not allocate UI resources");
+        if (!buffer || !array || !empty || !framebuffer) throw webGlError(gl,"WebGL could not allocate UI resources");
         gl.bindVertexArray(array);
         gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
         for (const [location, count, offset] of [[0, 2, 0], [1, 2, 8], [2, 4, 16]]) {
@@ -97,7 +97,7 @@ export function createWebGl(reportError,{suspend=()=>{},resume=()=>{}}={}) {
     }};
     const restore=()=>{
       const handle=gl.createTexture();
-      if (!handle) throw new Error("WebGL could not allocate a UI texture");
+      if (!handle) throw webGlError(gl,"WebGL could not allocate a UI texture");
       gl.bindTexture(gl.TEXTURE_2D, handle);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -113,7 +113,10 @@ export function createWebGl(reportError,{suspend=()=>{},resume=()=>{}}={}) {
     };
     const untrack=recovery.track({restore,destroy:()=>result.destroy()});
     try {if(!recovery.suspended) restore();}
-    catch(error) {result.destroy();throw error;}
+    catch(error) {
+      // Keep the logical texture queued when a reset interrupts its allocation.
+      if(!(error instanceof WebGlContextLostError)) {result.destroy();throw error;}
+    }
     return result;
   }
 
@@ -128,6 +131,12 @@ export function createWebGl(reportError,{suspend=()=>{},resume=()=>{}}={}) {
   }
 
   function present(surface, width, height, scale) {
+    if(surface.suspended) return;
+    try {draw(surface,width,height,scale);}
+    catch(error) {if(!(error instanceof WebGlContextLostError)) throw error;}
+  }
+
+  function draw(surface, width, height, scale) {
     const { gl, canvas } = surface;
     gl.activeTexture(gl.TEXTURE0);
     gl.bindSampler(0,null);gl.disable(gl.CULL_FACE);gl.disable(gl.DEPTH_TEST);
@@ -139,7 +148,7 @@ export function createWebGl(reportError,{suspend=()=>{},resume=()=>{}}={}) {
       surface.targetWidth = canvas.width; surface.targetHeight = canvas.height;
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, surface.target.handle, 0);
       if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
-        throw new Error("WebGL could not create the UI render target");
+        throw webGlError(gl,"WebGL could not create the UI render target");
       }
     }
     gl.viewport(0, 0, canvas.width, canvas.height);

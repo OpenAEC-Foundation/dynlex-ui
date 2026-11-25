@@ -167,7 +167,24 @@ export async function verifyContextLoading() {
     const ready=gpu.ready(surface);extension.restoreContext();await wait(ready,'restoration with a pending shader');
     const shader=await wait(creating,'restarting shader compilation');
     if(image.texture.handle===null) throw new Error('A pending texture was not uploaded after restoration');
-    shader.render(16,16);shader.close();gpu.retire(image.texture);
+    const output=shader.render(16,16),upload=gl.texSubImage2D.bind(gl);let interruptUpload=true;
+    gl.texSubImage2D=(...args)=>{
+      if(interruptUpload) {interruptUpload=false;gl.getExtension('WEBGL_lose_context').loseContext();}
+      return upload(...args);
+    };
+    try {
+      const pixels=new Uint8Array(16*16*4);
+      for(let offset=0;offset<pixels.length;offset+=4) pixels.set([255,0,0,255],offset);
+      await restoreSurface(gpu,surface,()=>{shader.imageBytes('output',0,0,pixels);pixels.fill(0);});
+      const vertices=[];
+      for(const [x,y] of [[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]]) vertices.push(x*16,y*16,x,y,1,1,1,1);
+      gpu.begin(surface,[0,0,0]);gpu.triangles(surface,new Float32Array(vertices),output,{x:0,y:0,width:16,height:16});
+      gpu.present(surface,16,16,1);
+      const context=new OffscreenCanvas(16,16).getContext('2d');context.drawImage(canvas,0,0);
+      if([...context.getImageData(8,8,1,1).data].some((value,index)=>value!==[255,0,0,255][index]))
+        throw new Error('A context loss during image upload discarded the latest pixels');
+    } finally {gl.texSubImage2D=upload;}
+    shader.close();gpu.retire(image.texture);
     if(gl.getError()!==gl.NO_ERROR) throw new Error('An interrupted shader initialization used stale WebGL objects');
     const finalLoss=loss();gl.getExtension('WEBGL_lose_context').loseContext();await wait(finalLoss,'surface close context loss');
     const pending=gpu.shader(surface,description);
@@ -258,6 +275,24 @@ export async function verifyShaderBuffers() {
     if(!rejected) throw new Error('Shrinking a bound stream did not reject an out-of-range draw');
     shader.vertexBuffer(0,1,instances);frame(1);expect(34,32,137,0,0);
     if(surface.gl) {await restoreSurface(gpu,surface);frame(1);expect(34,32,137,0,0);}
+    if(surface.gl) {
+      const gl=surface.gl,allocate=gl.createBuffer.bind(gl);let interrupt=true;
+      gl.createBuffer=()=>{
+        if(interrupt) {interrupt=false;gl.getExtension('WEBGL_lose_context').loseContext();return null;}
+        return allocate();
+      };
+      try {
+        const expanded=new Float32Array(vertices.length*16);expanded.set(vertices);
+        await restoreSurface(gpu,surface,()=>{
+          shader.vertexBuffer(0,0,expanded);
+          if(shader.bufferBytes(0,0)!==expanded.byteLength) throw new Error('A suspended stream lost its logical byte count');
+          const image=shader.render(64,32);
+          gpu.begin(surface,[0,0,0]);gpu.triangles(surface,new Float32Array(verticesForTexture),image,{x:0,y:0,width:128,height:64});
+          gpu.present(surface,128,64,1);
+        });
+        frame(1);expect(34,32,137,0,0);
+      } finally {gl.createBuffer=allocate;}
+    }
     shader.draws(0,new Uint32Array());frame();expect(34,32,0,0,0);
     if(surface.gl&&surface.gl.getError()!==surface.gl.NO_ERROR) throw new Error('Typed shader buffers produced a WebGL API error');
     if(errors.length) throw errors[0];

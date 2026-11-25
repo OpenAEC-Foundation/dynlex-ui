@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import {createWebGlRecovery} from '../../platform/browser/webgl-recovery.js';
+import {createWebGlRecovery,webGlError,WebGlContextLostError} from '../../platform/browser/webgl-recovery.js';
+
+assert(webGlError({isContextLost:()=>true},'allocation failed') instanceof WebGlContextLostError);
+assert(!(webGlError({isContextLost:()=>false},'allocation failed') instanceof WebGlContextLostError));
 
 const flush=async()=>{for(let i=0;i<12;i++) await Promise.resolve();};
 function fixture() {

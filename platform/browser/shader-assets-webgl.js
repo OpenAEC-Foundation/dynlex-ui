@@ -1,24 +1,28 @@
 import {shaderImageLevel} from './shader-assets.js';
+import {webGlError,WebGlContextLostError} from './webgl-recovery.js';
 
 export function webGlShaderAssetDriver(gl) {
   const formats={rgba8unorm:gl.RGBA8,'rgba8unorm-srgb':gl.SRGB8_ALPHA8,rgba16float:gl.RGBA16F,
     depth24plus:gl.DEPTH_COMPONENT24,depth32float:gl.DEPTH_COMPONENT32F};
   const compare=value=>gl[value.toUpperCase().replaceAll('-','_').replace('LESS_EQUAL','LEQUAL').replace('GREATER_EQUAL','GEQUAL').replace('NOT_EQUAL','NOTEQUAL')];
   const wrap={'repeat':gl.REPEAT,'mirror-repeat':gl.MIRRORED_REPEAT,'clamp-to-edge':gl.CLAMP_TO_EDGE};
-  const error=message=>{if(gl.getError()!==gl.NO_ERROR) throw new Error(message);};
+  const error=message=>{if(gl.getError()!==gl.NO_ERROR) throw webGlError(gl,message);};
   return {
     texture(description,width,height) {
       const cube=description.dimension==='cube',format=formats[description.format];
       if(format===undefined) throw new Error('Unknown shader image format');
+      if(gl.isContextLost()) return {handle:null,target:cube?gl.TEXTURE_CUBE_MAP:gl.TEXTURE_2D,renderbuffer:null};
       if(Math.max(width,height)>gl.getParameter(cube?gl.MAX_CUBE_MAP_TEXTURE_SIZE:gl.MAX_TEXTURE_SIZE))
-        throw new Error('Shader image dimensions exceed device limits');
+        throw webGlError(gl,'Shader image dimensions exceed device limits');
       if(description.format==='rgba16float'&&!gl.getExtension('EXT_color_buffer_float'))
-        throw new Error('Floating-point shader targets require EXT_color_buffer_float');
+        throw webGlError(gl,'Floating-point shader targets require EXT_color_buffer_float');
       if(description.samples>1) {
-        if(!gl.getInternalformatParameter(gl.RENDERBUFFER,format,gl.SAMPLES).includes(description.samples))
+        const samples=gl.getInternalformatParameter(gl.RENDERBUFFER,format,gl.SAMPLES);
+        if(gl.isContextLost()) throw new WebGlContextLostError();
+        if(!samples.includes(description.samples))
           throw new Error('The device does not support the requested shader image sample count');
         const renderbuffer=gl.createRenderbuffer();
-        if(!renderbuffer) throw new Error('WebGL could not allocate a shader attachment');
+        if(!renderbuffer) throw webGlError(gl,'WebGL could not allocate a shader attachment');
         try {
           gl.bindRenderbuffer(gl.RENDERBUFFER,renderbuffer);
           gl.renderbufferStorageMultisample(gl.RENDERBUFFER,description.samples,format,width,height);
@@ -27,7 +31,7 @@ export function webGlShaderAssetDriver(gl) {
         } catch(failure) {gl.deleteRenderbuffer(renderbuffer);throw failure;}
       }
       const handle=gl.createTexture(),target=cube?gl.TEXTURE_CUBE_MAP:gl.TEXTURE_2D;
-      if(!handle) throw new Error('WebGL could not allocate a shader image');
+      if(!handle) throw webGlError(gl,'WebGL could not allocate a shader image');
       try {
         gl.activeTexture(gl.TEXTURE0);gl.bindTexture(target,handle);
         gl.texStorage2D(target,description.levels,format,width,height);
@@ -40,7 +44,7 @@ export function webGlShaderAssetDriver(gl) {
     },
     sampler(description) {
       const sampler=gl.createSampler();
-      if(!sampler) throw new Error('WebGL could not allocate a shader sampler');
+      if(!sampler) throw webGlError(gl,'WebGL could not allocate a shader sampler');
       try {
         const minification=description.minFilter==='linear'
           ?(description.mipmapFilter==='linear'?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR_MIPMAP_NEAREST)
@@ -56,7 +60,7 @@ export function webGlShaderAssetDriver(gl) {
         if(description.maxAnisotropy>1) {
           const extension=gl.getExtension('EXT_texture_filter_anisotropic');
           if(extension===null||description.maxAnisotropy>gl.getParameter(extension.MAX_TEXTURE_MAX_ANISOTROPY_EXT))
-            throw new Error('The device does not support the requested shader sampler anisotropy');
+            throw webGlError(gl,'The device does not support the requested shader sampler anisotropy');
           gl.samplerParameterf(sampler,extension.TEXTURE_MAX_ANISOTROPY_EXT,description.maxAnisotropy);
         }
         error('WebGL could not configure a shader sampler');
@@ -64,6 +68,7 @@ export function webGlShaderAssetDriver(gl) {
       } catch(failure) {gl.deleteSampler(sampler);throw failure;}
     },
     write(record,level,layer,bytes) {
+      if(gl.isContextLost()) return; // The owner retains the validated upload for restoration.
       const {width,height}=shaderImageLevel(record,level),half=record.description.format==='rgba16float';
       const {handle,target}=record.storage;
       gl.activeTexture(gl.TEXTURE0);gl.bindTexture(target,handle);gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER,null);

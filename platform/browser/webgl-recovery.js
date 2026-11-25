@@ -1,3 +1,10 @@
+export class WebGlContextLostError extends Error {
+  constructor(message='WebGL context was lost') {super(message);this.name='WebGlContextLostError';}
+}
+export function webGlError(gl,message) {
+  return gl.isContextLost()?new WebGlContextLostError(message):new Error(message);
+}
+
 // A surface keeps its logical resources while the browser replaces its GL context.
 export function createWebGlRecovery(gl,canvas,{suspend,resume,error},initialize) {
   const resources=new Set(),waiting=new Set();

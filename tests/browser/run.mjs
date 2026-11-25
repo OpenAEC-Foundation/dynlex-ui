@@ -340,7 +340,8 @@ try {
   assert.equal((await evaluate('window.uiTest.stats()[0]')).paints, idle, 'Animations must settle');
   assert.equal(errors.length, 0, JSON.stringify(errors));
   if(graphicsMode.startsWith('webgl-')) {
-    const {verifyApplicationRecovery}=await import('./context_loss.mjs');
+    const {verifyApplicationRecovery,verifyInterruptedPaint}=await import('./context_loss.mjs');
+    await verifyInterruptedPaint({evaluate,command,waitFor,settled,screenshot},example);
     await verifyApplicationRecovery({evaluate,waitFor,settled,screenshot},example);
   }
   await evaluate('import("/platform/start.js").then(({application}) => application.close())');

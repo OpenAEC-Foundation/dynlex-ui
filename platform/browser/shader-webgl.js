@@ -6,6 +6,7 @@ import {webGlShaderAssetDriver} from './shader-assets-webgl.js';
 import {createWebGlShaderTargets} from './shader-targets-webgl.js';
 import {createWebGlPrimitiveDraws} from './shader-provoking-webgl.js';
 import {shaderPassHasWork,setShaderPassEnabled} from './shader-passes.js';
+import {webGlError,WebGlContextLostError} from './webgl-recovery.js';
 
 const fullscreen = `#version 300 es
 precision highp float;
@@ -21,6 +22,7 @@ function validateAttributes(gl,program,layouts) {
   const attributes=layouts.flatMap(layout=>layout.attributes);
   for(let index=0;index<gl.getProgramParameter(program,gl.ACTIVE_ATTRIBUTES);index++) {
     const active=gl.getActiveAttrib(program,index);
+    if(gl.isContextLost()) throw new WebGlContextLostError();
     // Builtin shader inputs are reflected too, but have no vertex-buffer location.
     if(active.name.startsWith('gl_')) continue;
     const type=types.get(active.type);
@@ -40,13 +42,19 @@ export async function createWebGlShader(gl,descriptor,target,{rendered=()=>{},cu
   const targetFor=usage=>usage==='vertex'?gl.ARRAY_BUFFER:gl.ELEMENT_ARRAY_BUFFER;
   const transfer={
     allocate(size,usage) {
+      if(gl.isContextLost()) return null; // Logical stream data survives without physical storage.
       const buffer=gl.createBuffer();
-      if(!buffer) throw new Error('WebGL could not allocate a shader stream');
+      if(gl.isContextLost()) return null;
+      if(!buffer) throw webGlError(gl,'WebGL could not allocate a shader stream');
       gl.bindBuffer(targetFor(usage),buffer);gl.bufferData(targetFor(usage),size,gl.DYNAMIC_DRAW);
-      if(gl.getError()!==gl.NO_ERROR) {gl.deleteBuffer(buffer);throw new Error('WebGL could not allocate shader stream storage');}
+      if(gl.getError()!==gl.NO_ERROR) {
+        gl.deleteBuffer(buffer);
+        if(gl.isContextLost()) return null;
+        throw new Error('WebGL could not allocate shader stream storage');
+      }
       return buffer;
     },
-    write(buffer,bytes,usage) {gl.bindBuffer(targetFor(usage),buffer);gl.bufferSubData(targetFor(usage),0,bytes);},
+    write(buffer,bytes,usage) {if(!gl.isContextLost()) {gl.bindBuffer(targetFor(usage),buffer);gl.bufferSubData(targetFor(usage),0,bytes);}},
     retire(buffer) {gl.deleteBuffer(buffer);}
   };
   const dispose=pass=>{
@@ -72,7 +80,7 @@ export async function createWebGlShader(gl,descriptor,target,{rendered=()=>{},cu
       pass.program=await createWebGlProgramAsync(gl,description.vertex===null?fullscreen:description.vertex,
         description.fragment===null?emptyFragment:description.fragment);
       pass.array=gl.createVertexArray();
-      if(!pass.array) throw new Error('WebGL could not allocate a shader vertex array');
+      if(!pass.array) throw webGlError(gl,'WebGL could not allocate a shader vertex array');
       validateAttributes(gl,pass.program,pass.geometry.layouts);
       let nextBinding=0;
       pass.uniforms=createShaderUniforms(description.uniforms,{
@@ -84,12 +92,12 @@ export async function createWebGlShader(gl,descriptor,target,{rendered=()=>{},cu
           for(const block of blocks) if(gl.getActiveUniformBlockParameter(pass.program,block,gl.UNIFORM_BLOCK_DATA_SIZE)>bytes)
             throw new Error('Shader uniform block exceeds its reflected storage layout');
           const buffer=gl.createBuffer(),slot=nextBinding++;
-          if(!buffer) throw new Error('WebGL could not allocate shader uniforms');
+          if(!buffer) throw webGlError(gl,'WebGL could not allocate shader uniforms');
           pass.slots.set(buffer,slot);gl.bindBuffer(gl.UNIFORM_BUFFER,buffer);gl.bufferData(gl.UNIFORM_BUFFER,bytes,gl.DYNAMIC_DRAW);
           for(const block of blocks) gl.uniformBlockBinding(pass.program,block,slot);
           return buffer;
         },
-        write(buffer,bytes) {gl.bindBuffer(gl.UNIFORM_BUFFER,buffer);gl.bufferSubData(gl.UNIFORM_BUFFER,0,bytes);},
+        write(buffer,bytes) {if(!gl.isContextLost()) {gl.bindBuffer(gl.UNIFORM_BUFFER,buffer);gl.bufferSubData(gl.UNIFORM_BUFFER,0,bytes);}},
         retire(buffer) {gl.deleteBuffer(buffer);}
       });
       const units=new Map();
@@ -105,7 +113,7 @@ export async function createWebGlShader(gl,descriptor,target,{rendered=()=>{},cu
         }
         entry.locations.push(location);
       }
-      if(pass.textures.length>gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS)) throw new Error('Shader sampled resources exceed device limits');
+      if(pass.textures.length>gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS)) throw webGlError(gl,'Shader sampled resources exceed device limits');
     }
   } catch(error) {if(current()) {for(const pass of passes) dispose(pass);assets.close();}throw error;}
   const active=()=>{if(closed) throw new Error('The shader program is closed');};
@@ -115,8 +123,9 @@ export async function createWebGlShader(gl,descriptor,target,{rendered=()=>{},cu
   };
   const resize=(width,height)=>{
     active();
-    if(!Number.isInteger(width)||!Number.isInteger(height)||width<=0||height<=0||Math.max(width,height)>gl.getParameter(gl.MAX_TEXTURE_SIZE))
+    if(!Number.isInteger(width)||!Number.isInteger(height)||width<=0||height<=0)
       throw new Error('Shader target dimensions exceed device limits');
+    if(!gl.isContextLost()&&Math.max(width,height)>gl.getParameter(gl.MAX_TEXTURE_SIZE)) throw webGlError(gl,'Shader target dimensions exceed device limits');
     assets.resize(width,height);
   };
   return {

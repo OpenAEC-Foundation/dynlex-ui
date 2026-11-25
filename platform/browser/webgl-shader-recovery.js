@@ -1,5 +1,6 @@
 import {createWebGlShader} from './shader-webgl.js';
 import {packShaderDraws} from './shader-streams.js';
+import {WebGlContextLostError} from './webgl-recovery.js';
 
 // Retain the latest authored data, never a history of frame uploads or GL calls.
 export async function createRestorableWebGlShader(surface,descriptor,signal) {
@@ -18,11 +19,12 @@ export async function createRestorableWebGlShader(surface,descriptor,signal) {
       current:()=>generation===recovery.contextGeneration&&!gl.isContextLost()});
   };
   let renderer=await recovery.create(()=>create(capture),signal);
-  let closed=false,frame=null,output=null;
+  let closed=false,frame=null,output=null,pendingFrame=false;
   const active=()=>{if(closed) throw new Error('The shader program is closed');};
   const remember=(method,keys,args)=>{
     active();
-    renderer[method](...args);
+    try {renderer[method](...args);}
+    catch(error) {if(!(error instanceof WebGlContextLostError)) throw error;}
     uploads.set(JSON.stringify([method,...keys]),{method,args:args.map(value=>ArrayBuffer.isView(value)?value.slice():value)});
   };
   const update=value=>{
@@ -48,6 +50,7 @@ export async function createRestorableWebGlShader(surface,descriptor,signal) {
         }
         for(let index=0;index<descriptor.passes.length;index++) next.passEnabled(index,true);
         for(const {method,args} of uploads.values()) next[method](...args);
+        if(pendingFrame) {recording=true;update(next.render(...frame));pendingFrame=false;}
       } catch(error) {next.close();throw error;}
       renderer.close();renderer=next;recording=true;
     },
@@ -74,7 +77,19 @@ export async function createRestorableWebGlShader(surface,descriptor,signal) {
         }
         for(const [key,record] of uploads) if(record.method==='imageBytes'&&framed(record.args[0])) uploads.delete(key);
       }
-      const value=update(renderer.render(width,height));frame=[width,height];return value;
+      let value;
+      try {
+        if(gl.isContextLost()) renderer.resize(width,height);
+        else value=renderer.render(width,height);
+      } catch(error) {
+        if(!(error instanceof WebGlContextLostError)) throw error;
+        renderer.resize(width,height);
+      }
+      frame=[width,height];pendingFrame=value===undefined;
+      if(!pendingFrame) return update(value);
+      // Never unwind a Wasm application frame for a browser-owned GPU reset.
+      if(output===null) output={texture:null,width,height,colored:true};
+      return output;
     },
     close() {active();closed=true;untrack();uploads.clear();executions.clear();renderer.close();output=null;frame=null;}
   };

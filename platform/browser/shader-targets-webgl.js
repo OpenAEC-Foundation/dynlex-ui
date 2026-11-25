@@ -1,11 +1,12 @@
 import {shaderImageLevel} from './shader-assets.js';
+import {webGlError} from './webgl-recovery.js';
 
 // Physical views and render-pass attachment operations. DynLex links the graph.
 export function createWebGlShaderTargets(gl,assets,color,depth) {
   const framebuffer=gl.createFramebuffer(),resolve=color!==null&&color.resolve!==null?gl.createFramebuffer():null;
   let generation=-1,width=0,height=0;
   if(framebuffer===null||(color!==null&&color.resolve!==null&&resolve===null)) {
-    gl.deleteFramebuffer(framebuffer);gl.deleteFramebuffer(resolve);throw new Error('WebGL could not allocate shader pass framebuffers');
+    gl.deleteFramebuffer(framebuffer);gl.deleteFramebuffer(resolve);throw webGlError(gl,'WebGL could not allocate shader pass framebuffers');
   }
   const attach=(slot,view)=>{
     const record=assets.image(view.image),storage=record.storage;
@@ -14,7 +15,7 @@ export function createWebGlShaderTargets(gl,assets,color,depth) {
     return shaderImageLevel(record,view.level);
   };
   const complete=()=>{
-    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE) throw new Error('WebGL shader pass framebuffer is incomplete');
+    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE) throw webGlError(gl,'WebGL shader pass framebuffer is incomplete');
   };
   return {
     begin() {

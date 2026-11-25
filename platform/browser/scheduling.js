@@ -6,7 +6,7 @@ export function createUiScheduling({hidden=()=>document.hidden,
     try {
       const continuing=surface.tick(surface.view);
       if(continuing && !surface.closed && !hidden()) schedule(surface);
-    } catch(failure) { if(!surface.suspended) error(failure); }
+    } catch(failure) { error(failure); }
   }
   function schedule(surface) {
     if(surface.closed || surface.suspended || !surface.tick) return;
