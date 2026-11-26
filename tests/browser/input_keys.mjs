@@ -34,6 +34,12 @@ for (let number=1;number<=25;number++) {
   assert.deepEqual(events.at(-1),[3,289+number,0,0,0]);
 }
 handled=true;
+assert.equal(key(input,'Period',{ctrlKey:true}),true);
+assert.deepEqual(events.at(-1),[3,46,0,0,2]);
+assert.equal(key(input,'Period',{metaKey:true}),true);
+assert.deepEqual(events.at(-1),[3,46,0,0,8]);
+assert.equal(key(input,'ContextMenu'),true);
+assert.deepEqual(events.at(-1),[3,348,0,0,0]);
 assert.equal(key(input,'ArrowLeft',{altKey:true}),true);
 assert.deepEqual(events.at(-1),[3,263,0,0,4]);
 assert.equal(key(input,'KeyZ',{ctrlKey:true}),true);
@@ -41,6 +47,7 @@ assert.deepEqual(events.at(-1),[3,90,0,0,2]);
 assert.equal(key(canvas,'F12',{repeat:true}),true);
 assert.deepEqual(events.at(-1),[9,301,0,0,0]);
 handled=false;
+assert.equal(key(input,'Period'),false,'Typing a period must retain native text entry.');
 assert.equal(key(input,'Space'),false,'Native text entry must retain printable defaults.');
 assert.equal(key(input,'KeyV',{ctrlKey:true}),false,'The clipboard event must remain available.');
 assert.equal(key(canvas,'KeyF',{ctrlKey:true}),false,'An unbound shortcut must retain its platform default.');
