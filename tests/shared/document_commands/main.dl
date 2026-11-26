@@ -28,6 +28,9 @@ appearance tabs appearance:
     tabs fit contents
     font size is 14
 
+appearance spacer appearance:
+    height is 700
+
 document command workspace using page appearance:
     region "Toolbar" using toolbar appearance:
         command menu "File menu" titled "File" using command appearance:
@@ -42,6 +45,10 @@ document command workspace using page appearance:
                 paragraph "Project" using no UI appearance
             tab "Debug":
                 paragraph "Values" using no UI appearance
+    view group "Delayed form" using no UI appearance:
+        region "Form" using no UI appearance:
+            paragraph "Form space" using spacer appearance
+            text field "Filename" containing "new.dl" using command appearance
 
 to [record a document command] {a pointer to UI instance:instance}:
     increment the value at (instance's state as a pointer to integer)
@@ -49,6 +56,7 @@ to [record a document command] {a pointer to UI instance:instance}:
 set calls to 0
 set instance to an instance of command workspace with state (the address of calls)
 set window to the address of instance
+set the value of "Delayed form" in window to -1
 set view to a UI view of window sized 1000 by 500 using font "regular" with the test UI driver
 for each label in ["Run", "Save", "Export"]:
     bind (the control labeled label in window) in window to (the function named "record a document command $") for event 0
@@ -80,6 +88,12 @@ require condition ((calls = 2) and (view's popup = (0 as a pointer to UI layout)
 set view's width to 420
 ignore update UI view (the address of view)
 require condition ((source's bounds' width = inspector's bounds' width) and (source's bounds' y < inspector's bounds' y)) reporting "Column spans did not collapse on a narrow viewport"
+set the value of "Delayed form" in window to 0
+reflow the UI document in (the address of view)
+set field to the UI layout labeled "Filename" in (view's layout)
+activate UI layout field in (the address of view)
+reveal focused UI content in (the address of view)
+require condition (view's layout's scroll target > 0.0) reporting "A newly opened form remained outside the viewport before its first paint"
 close the address of view
 close window
 print line "Document menus, icon commands, keyboard activation and responsive column spans share retained UI behavior."

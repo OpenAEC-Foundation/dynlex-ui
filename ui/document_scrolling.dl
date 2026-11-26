@@ -1,4 +1,5 @@
 import view.dl
+import view_lookup.dl
 
 to keep the UI caret visible in {a pointer to UI layout:layout} within {UI bounds:box} in {a pointer to UI view:view}:
     set limit to the maximum of 0.0 and (layout's text height - box's height)
@@ -50,8 +51,15 @@ to scroll the UI document in {a pointer to UI view:view}:
 to reveal focused UI content in {a pointer to UI view:view}:
     if (view's focused = @intrinsic("construct", a pointer to UI layout)) or (view's keyboard focus = false):
         return nothing
-    set box to view's focused's painted bounds
-    set top to box's y + view's layout's scroll position
+    set {target layout} to view's focused
+    set box to target layout's bounds
+    if (target layout's node's kind = 29) and (target layout's parent's kind = 48):
+        set box to target layout's tab bounds
+    set parent to target layout
+    loop while parent != view's layout:
+        set parent to the UI parent of parent in view
+        set box's y to box's y + parent's bounds' y
+    set top to box's y
     set target to view's layout's scroll target
     if top < target:
         set target to top
