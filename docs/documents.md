@@ -178,6 +178,11 @@ Use `column span is 3` on a child inside a four-column region to give it three
 columns. Spans collapse to one when the region reaches its stacking threshold.
 `tabs fit contents` gives tab headers their measured caption width.
 
+After reflow, `reveal UI layout layout in view` scrolls a retained layout into
+the viewport without changing keyboard focus. Use it when opening a form so its
+fields and action buttons are visible together. `reveal focused UI content in
+view` reveals the current keyboard target.
+
 `ui/document_commands.dl` supplies styled commands with SVG icons and retained
 menus. Their focus, disabled state, activation and popup input use the same
 shared machinery as the other controls:

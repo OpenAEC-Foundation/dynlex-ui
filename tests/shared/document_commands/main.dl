@@ -48,7 +48,10 @@ document command workspace using page appearance:
     view group "Delayed form" using no UI appearance:
         region "Form" using no UI appearance:
             paragraph "Form space" using spacer appearance
-            text field "Filename" containing "new.dl" using command appearance
+            region "Form fields" using no UI appearance:
+                text field "Filename" containing "new.dl" using command appearance
+                command button "Create" titled "Create" with icon "new-file" using command appearance
+                command button "Cancel" titled "Cancel" with icon "" using command appearance
 
 to [record a document command] {a pointer to UI instance:instance}:
     increment the value at (instance's state as a pointer to integer)
@@ -94,6 +97,10 @@ set field to the UI layout labeled "Filename" in (view's layout)
 activate UI layout field in (the address of view)
 reveal focused UI content in (the address of view)
 require condition (view's layout's scroll target > 0.0) reporting "A newly opened form remained outside the viewport before its first paint"
+set {field target} to view's layout's scroll target
+reveal UI layout (the UI layout labeled "Form fields" in (view's layout)) in (the address of view)
+require condition (view's layout's scroll target > field target + 50.0) reporting "Revealing a form left its action buttons below the viewport"
+require condition (view's focused = field) reporting "Revealing a form stole focus from its filename field"
 close the address of view
 close window
 print line "Document menus, icon commands, keyboard activation and responsive column spans share retained UI behavior."
