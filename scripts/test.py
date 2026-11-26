@@ -40,7 +40,7 @@ def main():
             expected = source.with_name('expected.txt').read_text()
             for optimization in ['-O0', '-O2']:
                 output = Path(temporary) / 'case.out'
-                result = subprocess.run([str(compiler), str(source), optimization, '-o', str(output)],
+                result = subprocess.run([str(compiler), str(source), '--no-incremental', optimization, '-o', str(output)],
                                         cwd=project, text=True, capture_output=True, timeout=args.compile_timeout)
                 if result.returncode or result.stderr:
                     raise RuntimeError(f'{source}: {result.stdout}{result.stderr}')

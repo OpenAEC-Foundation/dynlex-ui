@@ -1,0 +1,14 @@
+# Commands share activation, focus and popup capture with the other UI controls.
+import document_declarations.dl
+
+command button {C string:name} titled {C string:title} with icon {C string:icon} using {UI appearance reference:appearance} means: ((a UI component 33 labeled name styled icon at 0 0 sized 0 by 0 containing no UI children) with initial text title) wearing appearance
+icon button {C string:name} titled {C string:title} with icon {C string:icon} using {UI appearance reference:appearance} means: ((UI node 33 with name colored "" sized 0 by 2 bordered 0 containing no UI children acting no UI action at 0 0 measuring 0 by 0 styled icon) with initial text title) wearing appearance
+command link {C string:name} titled {C string:title} with icon {C string:icon} to {C string:destination} using {UI appearance reference:appearance} means: (((a UI component 43 labeled name styled icon at 0 0 sized 0 by 0 containing no UI children) with initial text title) leading to destination) wearing appearance
+icon link {C string:name} titled {C string:title} with icon {C string:icon} to {C string:destination} using {UI appearance reference:appearance} means: (((UI node 43 with name colored "" sized 0 by 2 bordered 0 containing no UI children acting no UI action at 0 0 measuring 0 by 0 styled icon) with initial text title) leading to destination) wearing appearance
+
+section command menu {C string:name} titled {C string:title} using {UI appearance reference:appearance}:
+    result: UI reference
+    body:
+        children: many UI reference
+    value:
+        ((a UI component 33 labeled name styled "" at 0 0 sized 0 by 0 containing (the body's children)) with initial text title) wearing appearance

@@ -1,0 +1,1 @@
+Document menus, icon commands, keyboard activation and responsive column spans share retained UI behavior.

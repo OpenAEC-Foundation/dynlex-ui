@@ -174,6 +174,24 @@ carets can open their lists above or below without assuming a fixed line height.
 Regions support columns, maximum widths, stacking thresholds, padding, gaps,
 overlays and sticky positioning. Paragraphs support inline `words` and `link`
 sections; selection copies their source text through line wrapping and reflow.
+Use `column span is 3` on a child inside a four-column region to give it three
+columns. Spans collapse to one when the region reaches its stacking threshold.
+`tabs fit contents` gives tab headers their measured caption width.
+
+`ui/document_commands.dl` supplies styled commands with SVG icons and retained
+menus. Their focus, disabled state, activation and popup input use the same
+shared machinery as the other controls:
+
+```dynlex
+command link "Run" titled "Run program" with icon "play" to "action:run" using command appearance
+icon button "Find" titled "Find (Ctrl+F)" with icon "search" using command appearance
+command menu "File menu" titled "File" using command appearance:
+    command link "Save" titled "Save source" with icon "save" to "action:save" using command appearance
+```
+
+Bind button actions as usual; link commands retain their navigation destination.
+Icon-only commands reveal their full caption on hover. Menus close on activation,
+Escape or an outside click, and skip disabled entries during keyboard traversal.
 Borders preserve transparent interiors over pictures and shader surfaces.
 Custom surfaces can use `ui/texture_shapes.dl` to draw a texture rounded by a
 radius, with smooth edge coverage and optional opacity. Its geometry and texture

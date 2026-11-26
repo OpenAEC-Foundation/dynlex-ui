@@ -102,6 +102,8 @@ to get [process UI control popup input in] {a pointer to UI view:view}:
                 set child to child's next
                 increment index
             activate UI layout child in view
+            if view's popup = owner:
+                dismiss the UI popup in view
     if decision = 3:
         dismiss the UI popup in view
     if tabbing:

@@ -11,6 +11,7 @@ import control_presentation.dl
 import document_forms.dl
 import canvas_rendering.dl
 import range_rendering.dl
+import document_command_rendering.dl
 
 to draw document UI layout {a pointer to UI layout:layout} at {floating-point number:x} {floating-point number:y} in {a pointer to UI view:view} on {UI frame:frame}:
     set appearance to the UI appearance of layout displayed in view
@@ -30,7 +31,7 @@ to draw document UI layout {a pointer to UI layout:layout} at {floating-point nu
     set layout's painted bounds to box
     set kind to layout's node's kind
     set {text control} to the UI element (layout's node) is a text control
-    if appearance's filled or (((((((kind = 2) or (kind = 17)) or (kind = 20)) or (kind = 34)) or (kind = 43)) or text control) or (kind = 45)):
+    if (appearance's filled or (((((((kind = 2) or (kind = 17)) or (kind = 20)) or (kind = 34)) or (kind = 43)) or text control) or (kind = 45))) or (kind = 33):
         set layout's paint generation to view's paint count
         set layout's hit bounds to the UI intersection of box and (view's hit bounds)
     if appearance's filled:
@@ -42,8 +43,8 @@ to draw document UI layout {a pointer to UI layout:layout} at {floating-point nu
         set layout's hit bounds to the UI intersection of box and (view's hit bounds)
         draw UI range layout in box in view on frame
         return nothing
-    if ((((((kind = 2) or (kind = 17)) or (kind = 34)) or (kind = 42)) or (kind = 43)) or text control) or (kind = 46):
-        if (kind = 2) or (kind = 43):
+    if (((((((kind = 2) or (kind = 17)) or (kind = 34)) or (kind = 42)) or (kind = 43)) or text control) or (kind = 46)) or (kind = 33):
+        if ((kind = 2) or (kind = 43)) or (kind = 33):
             set target to 0.0
             if available and ((view's hot = layout) or ((view's focused = layout) and (view's keyboard focus))):
                 set target to 1.0
@@ -51,6 +52,9 @@ to draw document UI layout {a pointer to UI layout:layout} at {floating-point nu
             if layout's hover > 0.01:
                 set tint to appearance's foreground
                 draw a rounded UI surface box with radius (appearance's radius) from tint to tint opacity ((layout's hover * 20.4) as an integer) feathered by 0.75 on frame
+        if the UI element (layout's node) is a document command:
+            draw document UI command layout in box on frame
+            return nothing
         if (((kind = 17) or (kind = 34)) or (kind = 39)) or (kind = 50):
             draw UI form decoration for layout in box on frame
         set top to box's y + appearance's padding

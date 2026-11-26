@@ -80,6 +80,7 @@ to paint UI view {a pointer to UI view:view}:
     draw the UI popup in view on frame
     set view's selectable to false
     draw UI overlays on frame
+    draw UI command hint in view on frame
     finish UI text painting in view
     set view's reveal caret to false
     if view's focus order > view's control count:

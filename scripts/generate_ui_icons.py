@@ -202,12 +202,12 @@ def number(value):
 
 
 def generate():
-    lines = ['# Generated from assets/icons/*.svg by scripts/generate_ui_icons.py.',
+    header = ['# Generated from assets/icons/*.svg by scripts/generate_ui_icons.py.',
              '# Edit the SVG source; cubic curves are rasterized at the displayed size.',
              '# Lucide 0.468.0. Preserve this notice when distributing the generated library.', '#']
-    lines.extend('# ' + line if line else '#' for line in (ASSETS / 'LICENSE').read_text().splitlines())
-    lines += ['', 'import ../svg_types.dl', '', 'to get the UI icon named {C string:name}:']
+    header.extend('# ' + line if line else '#' for line in (ASSETS / 'LICENSE').read_text().splitlines())
     catalog = json.loads((ASSETS / 'catalog.json').read_text())
+    pages, blocks, size = [], [], 0
     for name, asset in catalog.items():
         commands = parse_svg((ASSETS / f'{asset}.svg').read_text())
         expressions = []
@@ -221,22 +221,46 @@ def generate():
             else:
                 expression = 'SVG end'
             expressions.append(expression)
-        lines += [f'    if name = "{name}":', '        return a UI SVG icon from [']
-        lines += [f'            {expression}{"," if index + 1 < len(expressions) else ""}'
+        block = [f'    if name = "{name}":', '        return a UI SVG icon from [']
+        block += [f'            {expression}{"," if index + 1 < len(expressions) else ""}'
                   for index, expression in enumerate(expressions)]
-        lines.append('        ]')
-    lines += ['    print line ("Unknown UI icon: " + (the string form of name))',
-              '    abort the program', '    return a new UI SVG icon', '']
-    return '\n'.join(lines)
+        block.append('        ]')
+        if size + len(block) > 700:
+            pages.append(blocks)
+            blocks, size = [], 0
+        blocks.extend(block)
+        size += len(block)
+    pages.append(blocks)
+    names = ['catalog.dl'] + [f'catalog_part_{index}.dl' for index in range(1, len(pages))]
+    def function(index):
+        return 'the UI icon named' if index == 0 else f'the UI icon from catalog part {chr(97 + index)} named'
+    files = {}
+    for index, page in enumerate(pages):
+        lines = [*header, '', 'import ../svg_types.dl']
+        if index + 1 < len(pages):
+            lines.append(f'import {names[index + 1]}')
+        lines += ['', f'to get {function(index)} {{C string:name}}:', *page]
+        if index + 1 < len(pages):
+            lines.append(f'    return {function(index + 1)} name')
+        else:
+            lines += ['    print line ("Unknown UI icon: " + (the string form of name))',
+                      '    abort the program', '    return a new UI SVG icon']
+        files[names[index]] = '\n'.join([*lines, ''])
+    return files
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
-    target, generated = ROOT / 'ui/icons/catalog.dl', generate()
+    directory, generated = ROOT / 'ui/icons', generate()
     if args.check:
-        if target.read_text() != generated:
-            raise SystemExit('SVG icon data is out of date; run scripts/generate_ui_icons.py')
+        for name, text in generated.items():
+            if (directory / name).read_text() != text:
+                raise SystemExit('SVG icon data is out of date; run scripts/generate_ui_icons.py')
     else:
-        target.write_text(generated)
+        for target in directory.glob('catalog_part_*.dl'):
+            if target.name not in generated:
+                target.unlink()
+        for name, text in generated.items():
+            (directory / name).write_text(text)

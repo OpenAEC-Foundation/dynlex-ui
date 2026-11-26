@@ -61,6 +61,8 @@ border width is {a value:number} means: UI appearance rule 9 valued number
 border is {UI paint:ink} means: UI appearance rule 10 colored ink
 border is palette color {C string:name} means: UI appearance rule 10 using palette color name
 columns are {integer:number} means: UI appearance rule 11 valued number
+column span is {integer:number} means: UI appearance rule 28 valued number
+tabs fit contents means: UI appearance rule 29 valued 1
 stack below {a value:number} means: UI appearance rule 12 valued number
 minimum height is {a value:number} means: UI appearance rule 13 valued number
 text is centered means: UI appearance rule 14 valued 1
@@ -95,6 +97,8 @@ class:
         border width as a floating-point number
         border ink as UI paint
         columns as an integer
+        column span as an integer
+        compact tabs as a boolean
         stack below as a floating-point number
         minimum height as a floating-point number
         centered as a boolean
@@ -117,6 +121,7 @@ to get default UI appearance settings:
     set result's foreground to UI ink 25 29 35
     set result's accent to UI ink 32 123 87
     set result's columns to 1
+    set result's column span to 1
     set result's font path to ""
     return result
 
@@ -188,6 +193,11 @@ to apply UI appearance {UI appearance reference:appearance} for {floating-point 
             set settings's filled to false
         if kind = 27:
             set settings's accent to the ink of UI appearance rule rule using palette
+        if kind = 28:
+            require condition (rule's number > 0.0) reporting "A UI column span must be positive"
+            set settings's column span to rule's number as an integer
+        if kind = 29:
+            set settings's compact tabs to true
         increment index
 
 to get UI appearance {UI appearance reference:appearance} resolved for {floating-point number:viewport} using {UI palette:palette}:

@@ -1,0 +1,85 @@
+import ../../../testing/driver.dl
+import ../../../ui/document_commands.dl
+import ../../../ui/key_bindings.dl
+
+appearance page appearance:
+    padding is 12
+    gap is 8
+
+appearance toolbar appearance:
+    flow is horizontal
+    gap is 6
+
+appearance command appearance:
+    padding is 8
+    font size is 14
+    minimum height is 36
+
+appearance workspace appearance:
+    columns are 4
+    gap is 12
+    stack below 600
+
+appearance editor appearance:
+    column span is 3
+    height is 160
+
+appearance tabs appearance:
+    tabs fit contents
+    font size is 14
+
+document command workspace using page appearance:
+    region "Toolbar" using toolbar appearance:
+        command menu "File menu" titled "File" using command appearance:
+            command link "Save" titled "Save" with icon "save" to "save" using command appearance
+            command link "Unavailable" titled "Unavailable" with icon "copy" to "copy" using command appearance
+            command link "Export" titled "Export" with icon "share" to "export" using command appearance
+        icon button "Run" titled "Run program (F5)" with icon "play" using command appearance
+    region "Workspace" using workspace appearance:
+        text surface "Source" containing "Retained source" using editor appearance
+        tab group "Inspector" using tabs appearance:
+            tab "Files":
+                paragraph "Project" using no UI appearance
+            tab "Debug":
+                paragraph "Values" using no UI appearance
+
+to [record a document command] {a pointer to UI instance:instance}:
+    increment the value at (instance's state as a pointer to integer)
+
+set calls to 0
+set instance to an instance of command workspace with state (the address of calls)
+set window to the address of instance
+set view to a UI view of window sized 1000 by 500 using font "regular" with the test UI driver
+for each label in ["Run", "Save", "Export"]:
+    bind (the control labeled label in window) in window to (the function named "record a document command $") for event 0
+set the "Unavailable" control in window enabled false
+bind UI key 294 with modifiers 0 from command workspace in window activating (the control labeled "Run" in window)
+ignore update UI view (the address of view)
+set source to the UI layout labeled "Source" in (view's layout)
+set inspector to the UI layout labeled "Inspector" in (view's layout)
+require condition ((source's bounds' width > inspector's bounds' width * 2.9) and (source's bounds' y = inspector's bounds' y)) reporting "Column spans did not give the editor its workspace share"
+set menu to the UI layout labeled "File menu" in (view's layout)
+set run to the UI layout labeled "Run" in (view's layout)
+require condition ((run's bounds' width = 32.0) and (run's bounds' height >= 36.0)) reporting "An icon command reserved space for its hidden label"
+require condition (view's control count = 4) reporting "Closed menu items entered keyboard traversal"
+require condition ((inspector's first's tab bounds' width + inspector's first's next's tab bounds' width) < inspector's bounds' width) reporting "Compact tabs stretched across their entire panel"
+activate UI layout menu in (the address of view)
+ignore update UI view (the address of view)
+queue UI input of kind 3 key 268 at 0.0 0.0 with modifiers 0 containing "" in (the address of view)
+queue UI input of kind 3 key 264 at 0.0 0.0 with modifiers 0 containing "" in (the address of view)
+queue UI input of kind 3 key 257 at 0.0 0.0 with modifiers 0 containing "" in (the address of view)
+ignore update UI view (the address of view)
+require condition ((calls = 1) and (view's popup = (0 as a pointer to UI layout))) reporting "Menu activation did not skip disabled commands and close its popup"
+queue UI input of kind 3 key 294 at 0.0 0.0 with modifiers 0 containing "" in (the address of view)
+ignore update UI view (the address of view)
+require condition (calls = 2) reporting "An icon command did not share keyboard activation"
+activate UI layout menu in (the address of view)
+queue UI input of kind 3 key 256 at 0.0 0.0 with modifiers 0 containing "" in (the address of view)
+ignore update UI view (the address of view)
+require condition ((calls = 2) and (view's popup = (0 as a pointer to UI layout))) reporting "Escape activated a menu command"
+set view's width to 420
+ignore update UI view (the address of view)
+require condition ((source's bounds' width = inspector's bounds' width) and (source's bounds' y < inspector's bounds' y)) reporting "Column spans did not collapse on a narrow viewport"
+close the address of view
+close window
+print line "Document menus, icon commands, keyboard activation and responsive column spans share retained UI behavior."

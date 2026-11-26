@@ -3,6 +3,7 @@ import text_layout.dl
 import text.dl
 import images.dl
 import layout_visibility.dl
+import document_command_layout.dl
 
 to get a document UI layout for {UI reference:node} inside {UI reference:parent}:
     if (node's kind = 48) or (node's kind = 49):
@@ -63,7 +64,7 @@ to reflow document UI layout {a pointer to UI layout:layout} within {floating-po
         return nothing
     set inner to the maximum of 1.0 and (width - (appearance's padding * 2.0))
     set {text control} to the UI element node is a text control
-    if ((((((node's kind = 2) or (node's kind = 17)) or (node's kind = 34)) or (node's kind = 42)) or (node's kind = 43)) or text control) or (node's kind = 46):
+    if (((((((node's kind = 2) or (node's kind = 17)) or (node's kind = 34)) or (node's kind = 42)) or (node's kind = 43)) or text control) or (node's kind = 46)) or (node's kind = 33):
         set layout's content to (the UI value for node in (view's instance))'s text
         set layout's rich to (node's kind = 42) and (node's count > 0)
         set layout's typeface to a document UI font for appearance in view
@@ -85,7 +86,7 @@ to reflow document UI layout {a pointer to UI layout:layout} within {floating-po
             set layout's content to the presented UI text of source in view
             set layout's text source's element to node
         set span to inner
-        if (appearance's unwrapped or (node's kind = 39)) or (node's kind = 34):
+        if ((appearance's unwrapped or (node's kind = 39)) or (node's kind = 34)) or (the UI element node is a document command):
             set span to 1.0e30
         if (node's kind = 17) and (appearance's unwrapped = false):
             set span to the maximum of 1.0 and (inner - 52.0)
@@ -99,6 +100,11 @@ to reflow document UI layout {a pointer to UI layout:layout} within {floating-po
             set reserved to 52.0 if (node's kind = 17), else 24.0
             set layout's text width to layout's text width + reserved
         set layout's bounds' height to layout's text height + appearance's padding * 2.0
+        if the UI element node is a document command:
+            if node's rows = 2:
+                set layout's text width to 0.0
+                set layout's bounds' height to 16.0 + appearance's padding * 2.0
+            set layout's text width to layout's text width + (the UI command decoration width of node)
         if (node's kind = 17) or (node's kind = 34):
             set layout's bounds' height to the maximum of (layout's bounds' height) and (28.0 + appearance's padding * 2.0)
     else if node's kind = the UI range kind:
@@ -131,6 +137,13 @@ to reflow document UI layout {a pointer to UI layout:layout} within {floating-po
         set layout's typeface to a document UI font for appearance in view
         set header to (appearance's font size * appearance's line spacing) + 20.0
         set span to (inner - appearance's gap * (node's count - 1)) / node's count
+        set {natural width} to 0.0
+        if appearance's compact tabs:
+            set item to layout's first
+            loop while item != (0 as a pointer to UI layout):
+                set natural width to natural width + (the width of (item's node's text) using (layout's typeface)) + 24.0
+                set item to item's next
+        set {tab left} to appearance's padding
         set child to layout's first
         set index to 0
         loop while child != @intrinsic("construct", a pointer to UI layout):
@@ -138,7 +151,11 @@ to reflow document UI layout {a pointer to UI layout:layout} within {floating-po
                 reflow document UI layout child within inner inheriting appearance in view
                 set child's bounds' x to appearance's padding
                 set child's bounds' y to appearance's padding + header + appearance's gap
-            set child's tab bounds to UI box at (appearance's padding + index * (span + appearance's gap)) (appearance's padding) sized span header
+            if appearance's compact tabs:
+                set wanted to (the width of (child's node's text) using (layout's typeface)) + 24.0
+                set span to wanted * (the minimum of 1.0 and ((inner - appearance's gap * (node's count - 1)) / natural width))
+            set child's tab bounds to UI box at (tab left) (appearance's padding) sized span header
+            set tab left to tab left + span + appearance's gap
             if child's node = selected:
                 set layout's bounds' height to child's bounds' y + child's bounds' height + appearance's padding
             set child to child's next
@@ -151,7 +168,7 @@ to reflow document UI layout {a pointer to UI layout:layout} within {floating-po
             reflow document UI layout child within inner inheriting appearance in view
             if the UI layout child is visible in (view's instance):
                 set kind to child's node's kind
-                if (((((kind = 2) or (kind = 17)) or (kind = 34)) or (kind = 42)) or (kind = 43)) or (kind = 46):
+                if ((((((kind = 2) or (kind = 17)) or (kind = 34)) or (kind = 42)) or (kind = 43)) or (kind = 46)) or (kind = 33):
                     set width to the minimum of inner and (the maximum of (child's appearance's minimum width) and (child's text width + child's appearance's padding * 2.0))
                     reflow document UI layout child within width inheriting appearance in view
                 if (left > appearance's padding) and ((left + child's bounds' width) > (appearance's padding + inner)):
@@ -174,13 +191,23 @@ to reflow document UI layout {a pointer to UI layout:layout} within {floating-po
         set column to 0
         set child to layout's first
         loop while child != @intrinsic("construct", a pointer to UI layout):
-            reflow document UI layout child within child width inheriting appearance in view
+            set settings to UI appearance (child's node's appearance) resolved for (view's width as a floating-point number) using (view's instance's palette)
+            set span to settings's column span
+            if ((view's width as a floating-point number) < appearance's stack below) or (appearance's overlay):
+                set span to 1
+            require condition (span <= columns) reporting "A UI column span exceeds its grid"
+            set available to child width * span + appearance's gap * (span - 1)
+            reflow document UI layout child within available inheriting appearance in view
             if the UI layout child is visible in (view's instance):
+                if (column + span) > columns:
+                    set row top to row top + row height + appearance's gap
+                    set row height to 0.0
+                    set column to 0
                 set child's bounds' x to child's bounds' x + appearance's padding + column * (child width + appearance's gap)
                 set child's bounds' y to row top
                 set row height to the maximum of row height and (child's bounds' height)
                 if appearance's overlay = false:
-                    increment column
+                    set column to column + span
                     if column = columns:
                         set row top to row top + row height + appearance's gap
                         set row height to 0.0

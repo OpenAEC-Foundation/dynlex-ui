@@ -39,7 +39,9 @@ class SvgImportTest(unittest.TestCase):
             parse_svg(svg('<circle cx="12" cy="12" r="4" fill="red"/>'))
 
     def test_generated_catalog_matches_svg_sources(self):
-        self.assertEqual((ROOT / 'ui/icons/catalog.dl').read_text(), generate())
+        for name, text in generate().items():
+            self.assertEqual((ROOT / 'ui/icons' / name).read_text(), text)
+            self.assertLess(len(text.splitlines()), 1000)
 
 
 if __name__ == '__main__':

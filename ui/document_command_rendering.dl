@@ -1,0 +1,48 @@
+import icon_rendering.dl
+import document_command_layout.dl
+import control_presentation.dl
+import shapes.dl
+
+to [draw document UI command] {a pointer to UI layout:layout} [in] {UI bounds:box} [on] {UI frame:frame}:
+    set view to frame's view
+    set node to layout's node
+    set appearance to the UI appearance of layout displayed in view
+    set ink to appearance's foreground
+    set left to box's x + appearance's padding
+    set {icon top} to box's y + (box's height - 16.0) / 2.0
+    if node's rows = 2:
+        set left to box's x + (box's width - 16.0) / 2.0
+    if node's variant != "":
+        draw UI icon (node's variant) in (UI box at left (icon top) sized 16 16) in ink using (the address of (view's icons)) on frame
+        set left to left + 24.0
+    if node's rows != 2:
+        set view's selectable to false
+        set view's text source to 0 as a pointer to UI text source
+        draw UI text (layout's content) at left (box's y + (box's height - layout's typeface's size) / 2.0 + layout's typeface's ascent) with (layout's typeface) in ink on frame
+    if node's count > 0:
+        set arrow to UI box at (((box's x + box's width) - appearance's padding) - 10.0) (box's y + (box's height - 10.0) / 2.0) sized 10 10
+        draw UI icon "down" in arrow in ink using (the address of (view's icons)) on frame
+
+to [draw UI command hint in] {a pointer to UI view:view} [on] {UI frame:frame}:
+    set layout to view's hot
+    if layout = (0 as a pointer to UI layout):
+        return nothing
+    if ((layout's node's rows != 2) or ((the UI element (layout's node) is a document command) = false)) or (layout's hover < 0.95):
+        return nothing
+    if (view's popup != (0 as a pointer to UI layout)) or (view's down):
+        return nothing
+    set text to (the UI value for (layout's node) in (view's instance))'s text
+    set font to view's small
+    set viewport to the UI viewport bounds in view
+    set width to (the width of text using font) + 20.0
+    set height to font's size + 16.0
+    set left to the maximum of 8.0 and (the minimum of (layout's painted bounds' x) and ((viewport's width - width) - 8.0))
+    set top to layout's painted bounds' y + layout's painted bounds' height + 6.0
+    if (top + height) > viewport's height - 8.0:
+        set top to (layout's painted bounds' y - height) - 6.0
+    set box to UI box at left top sized width height
+    draw a rounded UI box box with radius 5.0 in (view's theme's surface) on frame
+    draw a rounded UI outline box with radius 5.0 width 1.0 in (view's theme's outline) on frame
+    set view's selectable to false
+    set view's text source to 0 as a pointer to UI text source
+    draw UI text text at (left + 10.0) (top + 8.0 + font's ascent) with font in (view's theme's text) on frame

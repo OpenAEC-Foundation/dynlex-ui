@@ -1,0 +1,14 @@
+import view.dl
+
+to get [the UI element] {UI reference:node} [is a document command]:
+    return (node's kind = 33) or ((node's kind = 43) and (node's variant != ""))
+
+to get [the UI command decoration width of] {UI reference:node}:
+    if node's rows = 2:
+        return 16.0
+    set width to 0.0
+    if node's variant != "":
+        set width to 24.0
+    if node's count > 0:
+        set width to width + 20.0
+    return width
