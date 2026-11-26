@@ -3,7 +3,9 @@ const keys = new Map(Object.entries({ Escape: 256, Enter: 257, Tab: 258, Backspa
   Insert: 260, Delete: 261, ArrowRight: 262, ArrowLeft: 263, ArrowDown: 264,
   ArrowUp: 265, PageUp: 266, PageDown: 267, Home: 268, End: 269, Space: 32, Period: 46, ContextMenu: 348,
   ShiftLeft: 340, ControlLeft: 341, AltLeft: 342, MetaLeft: 343,
-  ShiftRight: 344, ControlRight: 345, AltRight: 346, MetaRight: 347 }));
+  ShiftRight: 344, ControlRight: 345, AltRight: 346, MetaRight: 347,
+  Quote: 39, Comma: 44, Minus: 45, Period: 46, Slash: 47, Semicolon: 59,
+  Equal: 61, BracketLeft: 91, Backslash: 92, BracketRight: 93, Backquote: 96 }));
 
 function keyNumber(code) {
   if (keys.has(code)) return keys.get(code);

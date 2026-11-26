@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "name": "dynlex-ui",
+  "title": "DynLex UI",
+  "publisher": "OpenAEC-Foundation",
+  "importName": "ui",
+  "description": "Declarative interfaces for desktop windows and browser canvases",
+  "documentation": "https://github.com/OpenAEC-Foundation/dynlex-ui#readme",
+  "exports": {"*": "ui/*"},
+  "dependencies": {},
+  "files": ["ui", "platform", "assets", "testing", "tools", "LICENSE.md"]
+}

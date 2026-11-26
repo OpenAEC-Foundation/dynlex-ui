@@ -14,7 +14,9 @@ def revision(directory):
 
 
 def export_sdk(project, compiler, output):
-    sources = {'LICENSE.md': (project / 'LICENSE.md').read_bytes()}
+    metadata = json.loads((project / 'dynlex-package.json').read_text())
+    sources = {'LICENSE.md': (project / 'LICENSE.md').read_bytes(),
+               'dynlex-package.json': (project / 'dynlex-package.json').read_bytes()}
     sources.update({f'licenses/{name}': data for name, data in compiler_notices(compiler).items()})
     for directory in ['ui', 'platform', 'assets', 'testing', 'tools']:
         for path in sorted((project / directory).rglob('*')):
@@ -26,6 +28,7 @@ def export_sdk(project, compiler, output):
         sources[f'platform/browser/runtime/{path.name}'] = path.read_bytes()
     digests = {name: hashlib.sha256(data).hexdigest() for name, data in sorted(sources.items())}
     manifest = {'schema': 1, 'package': 'dynlex-ui',
+                **{key: metadata[key] for key in ['exports', 'dependencies', 'description', 'documentation', 'title', 'publisher', 'importName']},
                 'sourceRevision': revision(project), 'runtimeRevision': revision(compiler),
                 'contentHash': hashlib.sha256(json.dumps(digests, sort_keys=True, separators=(',', ':')).encode()).hexdigest(),
                 'files': digests}
