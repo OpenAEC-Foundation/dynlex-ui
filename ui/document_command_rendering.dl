@@ -32,10 +32,10 @@ to [draw UI command hint in] {a pointer to UI view:view} [on] {UI frame:frame}:
     if (view's popup != (0 as a pointer to UI layout)) or (view's down):
         return nothing
     set text to (the UI value for (layout's node) in (view's instance))'s text
-    set font to view's small
+    set typeface to view's small
     set viewport to the UI viewport bounds in view
-    set width to (the width of text using font) + 20.0
-    set height to font's size + 16.0
+    set width to (the width of text using typeface) + 20.0
+    set height to typeface's size + 16.0
     set left to the maximum of 8.0 and (the minimum of (layout's painted bounds' x) and ((viewport's width - width) - 8.0))
     set top to layout's painted bounds' y + layout's painted bounds' height + 6.0
     if (top + height) > viewport's height - 8.0:
@@ -45,4 +45,4 @@ to [draw UI command hint in] {a pointer to UI view:view} [on] {UI frame:frame}:
     draw a rounded UI outline box with radius 5.0 width 1.0 in (view's theme's outline) on frame
     set view's selectable to false
     set view's text source to 0 as a pointer to UI text source
-    draw UI text text at (left + 10.0) (top + 8.0 + font's ascent) with font in (view's theme's text) on frame
+    draw UI text text at (left + 10.0) (top + 8.0 + typeface's ascent) with typeface in (view's theme's text) on frame

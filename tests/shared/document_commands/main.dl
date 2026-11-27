@@ -2,6 +2,9 @@ import ../../../testing/driver.dl
 import ../../../ui/document_commands.dl
 import ../../../ui/key_bindings.dl
 
+# The native graphics library also exposes a type called font.
+font means: @intrinsic("type", "int")
+
 appearance page appearance:
     padding is 12
     gap is 8
