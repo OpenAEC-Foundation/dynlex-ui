@@ -1,5 +1,5 @@
 # Portable vector drawings use the same tessellation as an on-screen UI frame.
-import shapes.dl
+import drawing_primitives.dl
 
 class:
     patterns:
@@ -9,6 +9,14 @@ class:
         vertices as a pointer to UI vertex
         count as an integer
         capacity as an integer
+
+class:
+    patterns:
+        UI vector canvas
+    members:
+        drawing as UI vector drawing
+        driver as UI driver
+        view as UI view
 
 to record UI vector vertices in {a pointer to UI view:view} from {a pointer to UI vertex:vertices} counting {integer:count} with {a pointer:texture}:
     require condition (texture = (0 as a pointer)) reporting "Vector recordings accept untextured drawing operations"
@@ -21,26 +29,46 @@ to record UI vector vertices in {a pointer to UI view:view} from {a pointer to U
         store (the item at index in vertices) into (drawing's vertices) at (drawing's count + index)
     set drawing's count to drawing's count + count
 
-to get a UI vector drawing sized {integer:width} by {integer:height} painted by {a pointer:handler}:
+to get a UI vector canvas sized {integer:width} by {integer:height}:
     require condition ((width > 0) and (height > 0)) reporting "Vector drawing dimensions must be positive"
-    set result to a new UI vector drawing
-    set result's bounds to UI box at 0 0 sized width height
-    set driver to a new UI driver
+    set {result} to storage for one slot initialized with (a new UI vector canvas)
+    set result's drawing's bounds to UI box at 0 0 sized width height
+    set driver to the address of (result's driver)
     set driver's triangles to (the function named "record UI vector vertices in $ from $ counting $ with $") as a pointer
-    set view to a new UI view
-    set view's driver to the address of driver
-    set view's window to (the address of result) as a pointer
+    set view to the address of (result's view)
+    set view's driver to driver
+    set view's window to (the address of (result's drawing)) as a pointer
     set view's width to width
     set view's height to height
     set view's pixel scale to 1.0
     set view's current alpha to 255
     set view's transform to the identity UI transform
-    set view's clip to result's bounds
+    set view's clip to result's drawing's bounds
+    return result
+
+to get the UI frame of {a pointer to UI vector canvas:canvas}:
+    return @intrinsic("construct", UI frame, the address of (canvas's view), true)
+
+to get the UI vector drawing taken from {a pointer to UI vector canvas:canvas}:
+    set result to canvas's drawing
+    set canvas's drawing's vertices to 0 as a pointer to UI vertex
+    set canvas's drawing's count and canvas's drawing's capacity to 0
+    return result
+
+to close UI vector canvas {a pointer to UI vector canvas:canvas}:
+    require condition (canvas's view's saved transforms = (0 as a pointer to saved UI transform)) reporting "The drawing did not restore its saved transforms"
+    release UI vector drawing (the address of (canvas's drawing))
+    deallocate canvas's view's vertices
+    destroy the value at canvas
+    deallocate canvas
+
+to get a UI vector drawing sized {integer:width} by {integer:height} painted by {a pointer:handler}:
+    set canvas to a UI vector canvas sized width by height
     set instance to a new UI instance
-    set painting to @intrinsic("construct", UI canvas frame, the address of instance, @intrinsic("construct", UI frame, the address of view, true), result's bounds, 0.0)
+    set painting to @intrinsic("construct", UI canvas frame, the address of instance, the UI frame of canvas, canvas's drawing's bounds, 0.0)
     @intrinsic("call pointer", handler, nothing, the address of painting)
-    require condition (view's saved transforms = (0 as a pointer to saved UI transform)) reporting "The drawing did not restore its saved transforms"
-    deallocate view's vertices
+    set result to the UI vector drawing taken from canvas
+    close UI vector canvas canvas
     return result
 
 to draw UI vector drawing {a pointer to UI vector drawing:drawing} inside {UI bounds:bounds} on {UI frame:frame}:

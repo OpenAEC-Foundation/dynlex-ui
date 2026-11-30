@@ -1,0 +1,1 @@
+Squares, circles and triangles share coordinate commands, recording and drawing state.

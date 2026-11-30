@@ -1,0 +1,33 @@
+import shapes.dl
+
+class:
+    patterns:
+        UI drawing shape
+    members:
+        kind as an integer
+
+a [square|rectangle] means: @intrinsic("construct", UI drawing shape, 0)
+a circle means: @intrinsic("construct", UI drawing shape, 1)
+a triangle means: @intrinsic("construct", UI drawing shape, 2)
+
+# All shapes use the top-left corner and size of the supplied bounding box.
+to draw {UI drawing shape:shape} at x {a value:x} [and|] y {a value:y} with width {a value:width} and height {a value:height} on {UI frame:frame}:
+    require condition ((shape's kind >= 0) and (shape's kind <= 2)) reporting "Unknown UI drawing shape"
+    set ink to frame's view's current color
+    if shape's kind = 0:
+        draw a rectangle at x x and y y with width width and height height in color red (ink's red), green (ink's green) and blue (ink's blue) in frame
+    else if shape's kind = 1:
+        if (width > 0) and (height > 0):
+            set radius to (the minimum of width and height) / 2.0
+            save the model transform in frame
+            move the model in frame by x x, y y and z 0
+            scale the model in frame by x (width / (radius * 2.0)), y (height / (radius * 2.0)) and z 1
+            draw a UI disc at (a UI point at radius and radius) with radius radius from ink to ink opacity 255 on frame
+            restore the model transform in frame
+            use vertex color red (ink's red), green (ink's green) and blue (ink's blue) in frame
+    else:
+        start triangles in frame
+        add a vertex at x (x + width / 2.0) and y y to frame
+        add a vertex at x (x + width) and y (y + height) to frame
+        add a vertex at x x and y (y + height) to frame
+        finish triangles in frame
