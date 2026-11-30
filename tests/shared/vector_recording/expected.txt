@@ -1,0 +1,1 @@
+Vector drawings preserve shared geometry, transforms, colors and portable data.

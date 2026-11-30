@@ -1,0 +1,57 @@
+import vector_recording.dl
+import lib/json_builders.dl
+
+to get the JSON form of UI vector drawing {a pointer to UI vector drawing:drawing}:
+    set vertices to a new JSON value of kind the JSON array kind
+    loop index from 0 to (drawing's count):
+        set vertex to the item at index in (drawing's vertices)
+        for each value in [vertex's x, vertex's y, vertex's red, vertex's green, vertex's blue, vertex's alpha]:
+            add (a new JSON number from value) to the JSON array vertices
+    return a JSON object containing [JSON number "width" is (drawing's bounds' width), JSON number "height" is (drawing's bounds' height), JSON child "vertices" is vertices]
+
+to get the error in UI vector JSON {a pointer to JSON value:value}:
+    if value's kind != the JSON object kind:
+        return "A drawing must be an object"
+    for each key in ["width", "height", "vertices"]:
+        if (value has JSON member named key) = false:
+            return "The drawing is missing a required field"
+    for each key in ["width", "height"]:
+        set field to the JSON member named key in value
+        if field's kind != the JSON number kind:
+            return "Drawing dimensions must be numbers"
+        if ((field's number is finite) = false) or (field's number <= 0.0):
+            return "Drawing dimensions must be finite and positive"
+    set vertices to the JSON member named "vertices" in value
+    if vertices's kind != the JSON array kind:
+        return "Drawing vertices must be an array"
+    if ((vertices's length mod 18) != 0) or (vertices's length > 1179648):
+        return "Drawing vertices must contain a bounded number of complete triangles"
+    loop index from 0 to (vertices's length):
+        set field to the JSON value at index index in vertices
+        if field's kind != the JSON number kind:
+            return "Drawing vertex fields must be numbers"
+        if ((field's number is finite) = false) or (((field's number as a 32 bit floating-point number) is finite) = false):
+            return "Drawing vertex fields must be finite"
+        if (index mod 6) = 5:
+            if (field's number < 0.0) or (field's number > 1.0):
+                return "Drawing alpha must be between zero and one"
+    return ""
+
+to get the UI vector drawing from JSON {a pointer to JSON value:value}:
+    require condition ((the error in UI vector JSON value) = "") reporting "Invalid vector drawing data"
+    set vertices to the JSON member named "vertices" in value
+    set result to a new UI vector drawing
+    set result's bounds to UI box at 0 0 sized (the JSON number named "width" in value) (the JSON number named "height" in value)
+    set result's count and result's capacity to vertices's length / 6
+    if result's count > 0:
+        allocate (result's count) slots of UI vertex and set result's vertices to it
+    loop index from 0 to (result's count):
+        set position to index * 6
+        set x to (the JSON number at index position in vertices) as a 32 bit floating-point number
+        set y to (the JSON number at index (position + 1) in vertices) as a 32 bit floating-point number
+        set red to (the JSON number at index (position + 2) in vertices) as a 32 bit floating-point number
+        set green to (the JSON number at index (position + 3) in vertices) as a 32 bit floating-point number
+        set blue to (the JSON number at index (position + 4) in vertices) as a 32 bit floating-point number
+        set alpha to (the JSON number at index (position + 5) in vertices) as a 32 bit floating-point number
+        store (@intrinsic("construct", UI vertex, x, y, 0.0 as a 32 bit floating-point number, 0.0 as a 32 bit floating-point number, red, green, blue, alpha)) into (result's vertices) at index
+    return result

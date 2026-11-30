@@ -1,0 +1,46 @@
+import ../../../ui/vector_json.dl
+
+to paint a sample vector drawing {a pointer to UI canvas frame:painting}:
+    draw a rectangle at x 10 and y 20 with width 30 and height 40 in color red 245, green 183 and blue 60 in (painting's frame)
+    save the model transform in (painting's frame)
+    move the model in (painting's frame) by x 50, y 0 and z 0
+    draw a rectangle at x 10 and y 20 with width 30 and height 40 in color red 20, green 80 and blue 200 in (painting's frame)
+    restore the model transform in (painting's frame)
+
+set drawing to a UI vector drawing sized 100 by 80 painted by ((the function named "paint a sample vector drawing $") as a pointer)
+require condition (drawing's count = 12) reporting "The drawing lost a shape's triangles"
+require condition ((the item at 6 in (drawing's vertices))'s x = 60.0) reporting "The vector recorder lost the model transform"
+set encoded to the JSON form of UI vector drawing (the address of drawing)
+require condition ((the error in UI vector JSON encoded) = "") reporting "A recorded drawing did not validate"
+set decoded to the UI vector drawing from JSON encoded
+require condition ((decoded's count = 12) and (decoded's bounds' width = 100.0)) reporting "A drawing did not round-trip"
+set driver to a new UI driver
+set driver's triangles to (the function named "record UI vector vertices in $ from $ counting $ with $") as a pointer
+set output to a new UI vector drawing
+set view to a new UI view
+set view's driver to the address of driver
+set view's window to (the address of output) as a pointer
+set view's current alpha to 255
+set view's transform to the identity UI transform
+set frame to @intrinsic("construct", UI frame, the address of view, true)
+draw UI vector drawing (the address of decoded) inside (UI box at 10 20 sized 200 160) on frame
+require condition ((the item at 0 in (output's vertices))'s x = 30.0) reporting "A replay lost its destination position"
+require condition ((the item at 0 in (output's vertices))'s y = 60.0) reporting "A replay lost its scale"
+require condition ((the item at 6 in (output's vertices))'s red = (the item at 6 in (drawing's vertices))'s red) reporting "A replay changed the drawing's color"
+set bad to a JSON object containing [JSON number "width" is 100.0]
+require condition ((the error in UI vector JSON bad) != "") reporting "An incomplete drawing was accepted"
+free bad
+set empty to a JSON object containing [JSON number "width" is 100.0, JSON number "height" is 80.0, JSON child "vertices" is (a new JSON value of kind the JSON array kind)]
+require condition ((the error in UI vector JSON empty) = "") reporting "A deliberately empty drawing was rejected"
+set blank to the UI vector drawing from JSON empty
+require condition (blank's count = 0) reporting "An empty drawing acquired geometry"
+release UI vector drawing (the address of blank)
+free empty
+set (the JSON member named "width" in encoded)'s number to 0.0
+require condition ((the error in UI vector JSON encoded) != "") reporting "A zero-sized drawing was accepted"
+free encoded
+release UI vector drawing (the address of output)
+release UI vector drawing (the address of decoded)
+release UI vector drawing (the address of drawing)
+deallocate view's vertices
+print line "Vector drawings preserve shared geometry, transforms, colors and portable data."
