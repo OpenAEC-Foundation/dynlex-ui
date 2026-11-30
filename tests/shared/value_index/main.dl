@@ -5,6 +5,14 @@ window example:
 
 set instance to an instance of example
 set context to the address of instance
+set host to the control labeled "Host" in context
+set UI value of host in context to 7
+require condition ((the value of "Host" in context) = 7) reporting "Reference and label value setters disagree"
+set the value of "Host" in context to 3
+require condition ((the UI value for host in context)'s number = 3) reporting "The label setter does not update the same control value"
+set revision to instance's revision
+set UI value of host in context to 3
+require condition (instance's revision = revision) reporting "An unchanged reference value invalidated its instance"
 set count to 1024
 set nodes to storage for count slots initialized with (the value at (button "Temporary"))
 set retained to storage for count slots initialized with (0 as a pointer to UI value)

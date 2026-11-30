@@ -127,8 +127,7 @@ to [set UI text of] {UI reference:node} [in] {a pointer to UI instance:instance}
 to set the text of {C string:label} in {a pointer to UI instance:instance} to {a value:text}:
     set UI text of (the control labeled label in instance) in instance to text
 
-to set the value of {C string:label} in {a pointer to UI instance:instance} to {integer:number}:
-    set node to the control labeled label in instance
+to set UI value of {UI reference:node} in {a pointer to UI instance:instance} to {integer:number}:
     set entry to the UI value for node in instance
     if entry's number = number:
         return nothing
@@ -137,6 +136,9 @@ to set the value of {C string:label} in {a pointer to UI instance:instance} to {
     else:
         set entry's number to number
     invalidate instance
+
+to set the value of {C string:label} in {a pointer to UI instance:instance} to {integer:number}:
+    set UI value of (the control labeled label in instance) in instance to number
 
 to set the destination of {C string:label} in {a pointer to UI instance:instance} to {string:destination}:
     set node to the control labeled label in instance
