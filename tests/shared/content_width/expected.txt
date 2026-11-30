@@ -1,0 +1,1 @@
+Content-sized rows and selected groups fit visible actions and release hidden width.

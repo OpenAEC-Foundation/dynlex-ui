@@ -1,0 +1,51 @@
+import ../../../testing/driver.dl
+import ../../../ui/document_commands.dl
+
+appearance compact appearance:
+    width fits contents
+
+appearance row appearance:
+    flow is horizontal
+    width fits contents
+    gap is 2
+
+appearance action appearance:
+    width fits contents
+    padding is 3
+
+document compact commands:
+    region "Header" using row appearance:
+        paragraph "Filename" containing "event-horizon.dl" using no UI appearance
+        view group "Commands" using compact appearance:
+            region "Idle" using row appearance:
+                icon button "Run" titled "Run" with icon "play" using action appearance
+            region "Active" using row appearance:
+                view group "Execution" using compact appearance:
+                    icon button "Pause" titled "Pause" with icon "pause" using action appearance
+                    icon button "Resume" titled "Resume" with icon "play" using action appearance
+                icon button "Stop" titled "Stop" with icon "stop" using action appearance
+                view group "Optional" using compact appearance:
+                    icon button "Reset" titled "Reset" with icon "reset" using action appearance
+
+set instance to an instance of compact commands
+set window to the address of instance
+set view to a UI view of window sized 320 by 300 using font "regular" with the test UI driver
+ignore update UI view (the address of view)
+set commands to the UI layout labeled "Commands" in (view's layout)
+require condition (commands's bounds' width = 22.0) reporting "A selected command reserved its container's available width"
+set the value of "Commands" in window to 1
+ignore update UI view (the address of view)
+require condition (commands's bounds' width = 70.0) reporting "A command row did not fit its visible actions"
+set filename to the UI layout labeled "Filename" in (view's layout)
+require condition (commands's bounds' y = filename's bounds' y) reporting "A content-sized toolbar wrapped despite available space"
+set the value of "Optional" in window to -1
+set the value of "Execution" in window to 1
+ignore update UI view (the address of view)
+require condition (commands's bounds' width = 46.0) reporting "A hidden action still occupied toolbar width"
+require condition ((the UI layout labeled "Resume" in (view's layout))'s bounds' width = 22.0) reporting "A selected icon did not use its intrinsic width"
+set the value of "Commands" in window to 0
+ignore update UI view (the address of view)
+require condition (commands's bounds' width = 22.0) reporting "A hidden branch retained the previous session's width"
+close the address of view
+close window
+print line "Content-sized rows and selected groups fit visible actions and release hidden width."
