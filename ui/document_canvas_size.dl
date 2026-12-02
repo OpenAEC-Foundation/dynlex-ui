@@ -1,0 +1,12 @@
+import document_layout.dl
+import invalidation.dl
+
+# Zero restores the declared size on that axis. A requested width fits the
+# available column and stays aligned with its leading edge while resizing.
+to [size document UI canvas] {a pointer to UI layout:canvas} [to] {floating-point number:width} [by] {floating-point number:height} [in] {a pointer to UI view:view}:
+    require condition (((view's instance's description's kind = 40) and (canvas's node's kind = 20)) and (width >= 0.0 and height >= 0.0)) reporting "Canvas sizing requires a document surface and nonnegative dimensions"
+    if (canvas's canvas width != width) or (canvas's canvas height != height):
+        set canvas's canvas width to width
+        set canvas's canvas height to height
+        set view's layout revision to -1
+        request a UI redraw in view

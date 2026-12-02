@@ -29,6 +29,9 @@ class:
         parent as UI reference
         bounds as UI bounds
         design bounds as UI bounds
+        available width as a floating-point number
+        canvas width as a floating-point number
+        canvas height as a floating-point number
         horizontal pin as an integer
         vertical pin as an integer
         scroll position as a floating-point number

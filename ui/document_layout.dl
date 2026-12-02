@@ -59,7 +59,12 @@ to reflow document UI layout {a pointer to UI layout:layout} within {floating-po
     if appearance's maximum width > 0.0:
         set width to the minimum of width and (appearance's maximum width)
     set width to the maximum of width and (appearance's minimum width)
-    set layout's bounds to UI box at ((available - width) / 2.0) 0 sized width 0
+    set layout's available width to width
+    set left to (available - width) / 2.0
+    if layout's canvas width > 0.0:
+        set width to the minimum of width and layout's canvas width
+        set left to 0.0
+    set layout's bounds to UI box at left 0 sized width 0
     if appearance's hidden:
         return nothing
     set inner to the maximum of 1.0 and (width - (appearance's padding * 2.0))
@@ -221,6 +226,8 @@ to reflow document UI layout {a pointer to UI layout:layout} within {floating-po
     set layout's bounds' height to the maximum of (layout's bounds' height) and (appearance's minimum height)
     if appearance's height > 0.0:
         set layout's bounds' height to appearance's height
+    if layout's canvas height > 0.0:
+        set layout's bounds' height to layout's canvas height
     if appearance's fitted width:
         set fitted to layout's text width + appearance's padding * 2.0
         set child to layout's first
