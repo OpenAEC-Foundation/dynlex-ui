@@ -17,6 +17,6 @@ class:
     patterns:
         UI font cache entry
     members:
-        path as a C string
+        selection as UI font selection
         font as UI font
         next as a pointer to UI font cache entry

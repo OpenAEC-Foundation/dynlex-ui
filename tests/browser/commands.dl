@@ -1,4 +1,4 @@
-import ../../ui/browser.dl
+import ../../ui/window.dl
 
 class:
     patterns:
@@ -32,27 +32,13 @@ document keyboard laboratory using page appearance:
             increment state's runs
             set the text of "Status" in this window to (formatted "Run {state's runs}")
 
-to [close keyboard laboratory] {a pointer to UI view:view}:
-    set instance to view's instance
-    set state to instance's state as a pointer to key laboratory state
-    close view
-    close instance
+to clear the keyboard laboratory in {a pointer to UI view:view}:
+    set state to view's instance's state as a pointer to key laboratory state
     destroy the value at state
     deallocate state
-    destroy the value at view
-    deallocate view
-    destroy the value at instance
-    deallocate instance
 
-function open keyboard laboratory:
-    globals:
-        keyboard laboratory
-    execute:
-        set state to storage for one slot initialized with (a new key laboratory state)
-        set instance to storage for one slot initialized with (an instance of keyboard laboratory with state state)
-        bind UI key 257 with modifiers 2 from (the control labeled "Source" in instance) in instance activating (the control labeled "Run" in instance)
-        set view to storage for one slot initialized with (a UI view of instance sized 800 by 600 using fonts "assets/fonts/NotoSans-Regular.ttf" and "assets/fonts/NotoSans-SemiBold.ttf" with the browser UI driver)
-        set view's close action to (the function named "close keyboard laboratory $") as a pointer
-        run view
-
-open keyboard laboratory
+set state to storage for one slot initialized with (a new key laboratory state)
+set instance to an instance of keyboard laboratory with state state
+set context to the address of instance
+bind UI key 257 with modifiers 2 from (the control labeled "Source" in context) in context activating (the control labeled "Run" in context)
+run instance with cleanup (the function named "clear the keyboard laboratory in $")

@@ -35,4 +35,9 @@ assert.deepEqual(bounds(resources.get(clipped)), [1.5, -5.5, 9, 7],
   'The mask must still respect the logical clipping box.');
 assert.equal(fonts.width(handle, 'Docs'), 30, 'Raster bounds must not affect layout widths.');
 assert.deepEqual(measured, ['400 13px "Test"', '400 26px "Test"']);
+const system = fonts.open(null, '', 13, 600);
+const named = fonts.open(null, 'Example "Quoted"', 13, 400);
+assert.equal(fonts.description(system).family, 'system-ui');
+assert.equal(fonts.description(named).family, String.raw`"Example \22 Quoted\22 ", system-ui`);
+assert.throws(() => fonts.open(null, 'unregistered-file', 13), /did not register/);
 console.log('Text masks retain high-density ink, logical clipping and independent layout widths.');

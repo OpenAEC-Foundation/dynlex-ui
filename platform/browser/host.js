@@ -83,6 +83,7 @@ export async function createUiHost(root, fontPaths, base, runtimeLoading, option
         preparedSurface = null;
       } else surface = gpu.surface(newCanvas());
       const titleText = cstring(title);
+      document.title = titleText;
       surface.canvas.setAttribute("aria-label", titleText);
       Object.assign(surface, { title:titleText, id:id(), closed:false, raf:null, background:null, tick:null });
       surfaces.set(surface.id, surface); resized(surface);
@@ -119,8 +120,8 @@ export async function createUiHost(root, fontPaths, base, runtimeLoading, option
       gpu.triangles(surfaces.get(handle), new Float32Array(memory.buffer, pointer, count * 8),
         texture === 0 ? null : resources.get(texture), { x, y, width, height });
     },
-    ui_open_font(handle, path, size, ascent, descent) {
-      const font = fonts.open(surfaces.get(handle), cstring(path), size);
+    ui_open_font(handle, path, size, ascent, descent, weight) {
+      const font = fonts.open(surfaces.get(handle), cstring(path), size, weight);
       const metrics = fonts.lineMetrics(font), data = new DataView(memory.buffer);
       data.setFloat64(ascent, metrics.ascent, true); data.setFloat64(descent, metrics.descent, true);
       return font;

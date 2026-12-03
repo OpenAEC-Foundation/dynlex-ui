@@ -8,7 +8,10 @@ window writing room:
     primary button "Save project"
     label "Drag across this sentence to select text in the canvas."
     label "The same DynLex code handles selection and editing on desktop."
+    (label "Save result") with initial text ""
+    style:
+        the window opens at 960 by 640 pixels
     code:
         when the "Save project" button is clicked:
             set name to (the UI value for (the control labeled "Project name" in this window) in this window)'s text
-            set this window's status to "Saved: " + name
+            set the text of "Save result" in this window to ("Saved: " + name)

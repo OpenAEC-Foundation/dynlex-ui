@@ -69,6 +69,7 @@ minimum height is {a value:number} means: UI appearance rule 13 valued number
 text is centered means: UI appearance rule 14 valued 1
 flow is horizontal means: UI appearance rule 15 valued 1
 font is {C string:path} means: @intrinsic("construct", UI appearance rule, 16, 0.0, UI ink 0 0 0, path, no UI appearance)
+font family is {C string:name} means: @intrinsic("construct", UI appearance rule, 31, 0.0, UI ink 0 0 0, name, no UI appearance)
 position is sticky means: UI appearance rule 17 valued 1
 minimum width is {a value:number} means: UI appearance rule 18 valued number
 content is hidden means: UI appearance rule 19 valued 1
@@ -105,7 +106,8 @@ class:
         minimum height as a floating-point number
         centered as a boolean
         horizontal as a boolean
-        font path as a C string
+        font name as a C string
+        named font as a boolean
         sticky as a boolean
         minimum width as a floating-point number
         hidden as a boolean
@@ -124,7 +126,7 @@ to get default UI appearance settings:
     set result's accent to UI ink 32 123 87
     set result's columns to 1
     set result's column span to 1
-    set result's font path to ""
+    set result's font name to ""
     return result
 
 to get the ink of UI appearance rule {UI appearance rule:rule} using {UI palette:palette}:
@@ -170,8 +172,9 @@ to apply UI appearance {UI appearance reference:appearance} for {floating-point 
             set settings's centered to rule's number != 0.0
         if kind = 15:
             set settings's horizontal to rule's number != 0.0
-        if kind = 16:
-            set settings's font path to rule's text
+        if (kind = 16) or (kind = 31):
+            set settings's font name to rule's text
+            set settings's named font to kind = 31
         if kind = 17:
             set settings's sticky to rule's number != 0.0
         if kind = 18:

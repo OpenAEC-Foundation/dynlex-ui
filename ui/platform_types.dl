@@ -32,6 +32,7 @@ class:
         measure text as a pointer
         draw text as a pointer
         rasterize icon as a pointer
+        upload texture as a pointer
         release texture as a pointer
         copy as a pointer
         launch as a pointer
@@ -40,6 +41,18 @@ class:
         open image as a pointer
         close image as a pointer
         shader operations as a pointer to UI shader operations
+
+class:
+    patterns:
+        UI font selection
+    members:
+        name as a C string
+        weight as an integer
+
+a UI font file {C string:name} means: @intrinsic("construct", UI font selection, name, 0)
+a UI font family {C string:name} weighing {integer:weight} means: @intrinsic("construct", UI font selection, name, weight)
+the system UI regular font means: a UI font family "" weighing 400
+the system UI bold font means: a UI font family "" weighing 600
 
 class:
     patterns:

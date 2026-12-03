@@ -42,6 +42,18 @@ class XImage(c.Structure):
     ]
 
 
+class XWindowAttributes(c.Structure):
+    _fields_ = [
+        ("x", c.c_int), ("y", c.c_int), ("width", c.c_int), ("height", c.c_int),
+        ("border_width", c.c_int), ("depth", c.c_int), ("visual", c.c_void_p), ("root", c.c_ulong),
+        ("window_class", c.c_int), ("bit_gravity", c.c_int), ("win_gravity", c.c_int),
+        ("backing_store", c.c_int), ("backing_planes", c.c_ulong), ("backing_pixel", c.c_ulong),
+        ("save_under", c.c_int), ("colormap", c.c_ulong), ("map_installed", c.c_int), ("map_state", c.c_int),
+        ("all_event_masks", c.c_long), ("your_event_mask", c.c_long), ("do_not_propagate_mask", c.c_long),
+        ("override_redirect", c.c_int), ("screen", c.c_void_p),
+    ]
+
+
 class XSizeHints(c.Structure):
     _fields_ = [("flags", c.c_long)] + [(name, c.c_int) for name in (
         "x", "y", "width", "height", "min_width", "min_height", "max_width", "max_height",
@@ -70,6 +82,7 @@ def x11_library():
         "XResizeWindow": ([c.c_void_p, c.c_ulong, c.c_uint, c.c_uint], c.c_int),
         "XMoveResizeWindow": ([c.c_void_p, c.c_ulong, c.c_int, c.c_int, c.c_uint, c.c_uint], c.c_int),
         "XGetWMNormalHints": ([c.c_void_p, c.c_ulong, c.POINTER(XSizeHints), c.POINTER(c.c_long)], c.c_int),
+        "XGetWindowAttributes": ([c.c_void_p, c.c_ulong, c.POINTER(XWindowAttributes)], c.c_int),
         "XGetGeometry": ([c.c_void_p, c.c_ulong, c.POINTER(c.c_ulong), c.POINTER(c.c_int), c.POINTER(c.c_int), c.POINTER(c.c_uint), c.POINTER(c.c_uint), c.POINTER(c.c_uint), c.POINTER(c.c_uint)], c.c_int),
         "XTranslateCoordinates": ([c.c_void_p, c.c_ulong, c.c_ulong, c.c_int, c.c_int, c.POINTER(c.c_int), c.POINTER(c.c_int), c.POINTER(c.c_ulong)], c.c_int),
         "XInternAtom": ([c.c_void_p, c.c_char_p, c.c_int], c.c_ulong),
@@ -81,6 +94,13 @@ def x11_library():
         function = getattr(x, name)
         function.argtypes, function.restype = arguments, result
     return x
+
+
+def window_is_visible(x, display, window):
+    attributes = XWindowAttributes()
+    if not x.XGetWindowAttributes(display, window, c.byref(attributes)):
+        raise RuntimeError("Could not read the UI window attributes")
+    return attributes.map_state == 2  # IsViewable
 
 
 def window_geometry(x, display, window):

@@ -15,7 +15,7 @@ export async function loadUiApplication(root, manifestUrl, options = {}) {
   const loadingRuntime = response.then(resource => resource.arrayBuffer()).then(bytes =>
     buildRuntimeImports(output, createRuntimeFilesystem(), inspectRuntimeWasmLayout(bytes)));
   const [host, module, runtime] = await Promise.all([
-    createUiHost(root, manifest.fonts, base, loadingRuntime, options), compiled, loadingRuntime
+    createUiHost(root, manifest.fonts ?? [], base, loadingRuntime, options), compiled, loadingRuntime
   ]);
   Object.assign(runtime.env, host.imports);
   const instance = await WebAssembly.instantiate(module, runtime);

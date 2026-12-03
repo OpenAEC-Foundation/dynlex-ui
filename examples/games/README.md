@@ -19,7 +19,7 @@ python3 scripts/play_game.py breakout --dynlex ../dynlex
 | `typography` | A resizable specimen of the native UI's typography |
 
 The native interfaces use declarative DynLex windows, pages, panels, controls,
-canvas callbacks and fitted layouts. Fonts are bundled in `assets/fonts/`. Mouse and
+canvas callbacks and fitted layouts. The UI uses system fonts. Mouse and
 Tab/Enter navigation work throughout; each window displays its keyboard shortcuts.
 Resizing preserves the layout and pointer coordinates. Simulation and camera
 movement use elapsed time rather than the display's refresh rate.

@@ -127,6 +127,7 @@ window snake studio:
     group at 32 728 sized 1056 by 20:
         caption "ARROWS / WASD  MOVE     SPACE  PAUSE     TAB + ENTER  NAVIGATE     ESC  BACK"
     style:
+        the window opens at 1120 by 760 pixels
         the interface uses a "midnight" theme
         the interface fits 1120 by 760 pixels
     code:

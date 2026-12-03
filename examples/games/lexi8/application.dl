@@ -34,7 +34,6 @@ to advance the breakout frame in {a pointer to UI view:view}:
     if not session's paused:
         animate UI view view
 
-to play breakout using {a pointer to UI view:view}:
+to connect the breakout controls in {a pointer to UI view:view}:
     watch UI input in view using (the function named "read breakout input from $")
     update UI frames in view using (the function named "advance the breakout frame in $")
-    run view

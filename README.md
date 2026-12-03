@@ -23,8 +23,9 @@ python3 -m http.server --directory dist/ribbon 8000
 ```
 
 To package an application from another source file, use `--entry path/to/app.dl`
-in place of the example name. The entry selects its native or browser adapter;
-`--target native` builds an executable. `--output` chooses the output location.
+in place of the example name. By default the build produces a browser application.
+`--target native` builds a desktop executable from the same source. `--output`
+chooses the output location.
 
 Visit `http://localhost:8000` in your normal browser. The host prefers WebGPU when
 it can acquire a device; otherwise it selects WebGL2 before creating any surfaces.
@@ -43,8 +44,8 @@ python3 scripts/build.py ribbon --dynlex ../dynlex --target native
 ./build/ribbon.out
 ```
 
-Run native executables with this checkout as their working directory so font assets
-resolve. Native dependencies are DynLex's Vulkan, GLFW and FreeType dependencies.
+Native executables select fonts on the machine where they run. Native dependencies
+include Vulkan, GLFW and FreeType, plus Fontconfig on Linux.
 Native pictures additionally use the GdkPixbuf 2 image codecs and GLib runtime.
 Install loaders for the formats your application uses; the image tests exercise
 PNG, WebP, SVG and JPEG. The decoder modules load when a picture is first used.
@@ -66,23 +67,49 @@ the shared UI engine; custom SPIR-V shaders and 3D scenes use the native adapter
 
 ## Authoring
 
-```text
-window project window:
-    heading "Your projects"
-    text field "Name" containing "Quarterly story"
-    toolbar:
-        button "New Project"
-        button "Draw"
-    code:
-        when the "New Project" button is clicked:
-            set this window's status to "Project created"
+In the VS Code Libraries panel, add DynLex UI with the import name `ui`.
+
+```dl
+import ui/window.dl
+
+window Hello window:
+    label "Hello from DynLex UI!"
+
+set instance to an instance of Hello window
+run instance
 ```
 
-The declaration is static data and opens nothing. Create an instance and a view,
-then run it. Both adapters accept the same `UI driver` record. Internal imports are file-relative,
-so another project can import `/path/to/dynlex-ui/ui/native.dl` or `ui/browser.dl`
-without using this checkout as its working directory. Font paths are supplied by
-the application. See
+The declaration is static data. `run instance` takes ownership and opens a desktop
+window for native builds or a canvas for browser builds. The instance and view
+are released when the window closes. The declared window name sets the desktop
+title bar and browser tab title. Add a `heading` to show a heading in the content.
+Leave the body empty for a blank window. The default initial desktop size is
+800 by 600 pixels. The window's `style:` section accepts an initial size and
+independent regular and bold font settings.
+
+```dl
+window Reading room:
+    label "Welcome."
+    style:
+        the window opens at 960 by 640 pixels
+        the regular font is "Georgia"
+        the bold font is "Georgia"
+```
+
+The regular and bold roles use the platform UI font by default. DynLex UI
+ships without font files. A font name
+selects a system family. An unavailable family uses the platform default for that
+role. Applications that supply their own font files can use
+`the regular font file is "fonts/Reading-Regular.ttf"` and
+`the bold font file is "fonts/Reading-Bold.ttf"`. Relative file paths use the
+application's working directory. A missing or unreadable explicit file reports
+an error.
+
+Custom drawing or input setup can access the view through `the window view of
+instance`. App code can call `request close of this window` in a window callback.
+For separately allocated application state, `run instance with cleanup` takes a
+callback that receives the view before the library releases it.
+See
 [the ribbon interface](examples/ribbon/interface.dl), [the text example](examples/text),
 and [section authoring](docs/sections.md). [Responsive documents](docs/documents.md)
 cover appearances, rich paragraphs, editors and tab groups. [Choice models](docs/choices.md)
@@ -91,8 +118,7 @@ owning labels. [Shader surfaces](docs/shaders.md)
 cover typed vertex streams, instanced draw records and the shared driver API.
 [Scene geometry](docs/scenes.md) shares indexed mesh primitives, camera matrices,
 label projection and picking.
-Each demo keeps its description, application
-behavior and platform entry points separate.
+The Ribbon, Snake, and Text demos each use the same entry point on both targets.
 
 A view paints on first use, changes, resize or an active transition. Native windows
 wait for events while idle; browser canvases stop requesting animation frames.
@@ -148,5 +174,5 @@ These checks require Node 22+, Chrome, X11 and `xvfb-run` in addition to the com
 They never use the desktop display or an existing browser profile.
 
 `ui/` contains the shared engine; `platform/` contains adapters; `assets/` contains
-licensed fonts and SVG sources. Regenerate icons with
+licensed SVG sources. Regenerate icons with
 `python3 scripts/generate_ui_icons.py` and verify with `scripts/test_ui_svg.py`.

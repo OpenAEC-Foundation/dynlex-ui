@@ -423,7 +423,11 @@ uses whole-line and word boundaries, splitting oversized words at UTF-8 boundari
 Clipped rounded surfaces and outlines skip tessellation without changing paint
 state. These paths are shared by native and browser drivers.
 
-Browser application manifests identify fonts by their logical path and a delivery
+Documents use the system UI font by default. An appearance can request a named
+family with `font family is "Georgia"`. An unavailable family uses the system UI
+font. The `font is` rule takes an explicit application font path.
+
+Browser application manifests can identify application fonts by their logical path and a delivery
 source and weight, for example `{"path":"regular.ttf","source":"family.woff2","weight":400}`. Multiple
 logical font paths can share one variable font download at different weights. The native
 path stays unchanged. Required fonts load concurrently with streaming application

@@ -8,14 +8,17 @@ to get the width of {a value:message} using {UI font:typeface}:
     set text to the string form of message
     return @intrinsic("call pointer", typeface's driver's measure text, a floating-point number, typeface's resource, the data of text, text's length)
 
-to get a UI font from {C string:path} sized {integer:size} in {a pointer to UI view:view}:
+to get a UI font for {UI font selection:choice} sized {integer:size} in {a pointer to UI view:view}:
     set pixels to a UI operation integer from size
     require condition (pixels > 0) reporting "Font sizes must be positive"
     set result to a new UI font
     set result's driver to view's driver
     set result's size to pixels
-    set result's resource to @intrinsic("call pointer", view's driver's open font, a pointer, view, path, pixels, the address of (result's ascent), the address of (result's descent))
+    set result's resource to @intrinsic("call pointer", view's driver's open font, a pointer, view, choice's name, pixels, the address of (result's ascent), the address of (result's descent), choice's weight)
     return result
+
+to get a UI font from {C string:path} sized {integer:size} in {a pointer to UI view:view}:
+    return a UI font for (a UI font file path) sized size in view
 
 the height of UI font {UI font:typeface} means: typeface's ascent + typeface's descent
 
@@ -27,6 +30,12 @@ to get the UI color channel {integer:channel} in {a pointer to UI view:view}:
     if view's linear colors:
         return the linear UI channel from value
     return value
+
+to get a UI texture from RGBA bytes {a pointer to a byte:pixels} sized {integer:width} by {integer:height} in {a pointer to UI view:view}:
+    set columns to a UI operation integer from width
+    set rows to a UI operation integer from height
+    set resource to @intrinsic("call pointer", view's driver's upload texture, a pointer, pixels, columns, rows, view)
+    return @intrinsic("construct", UI texture, resource, columns, rows)
 
 to start triangles in {UI frame:frame}:
     set frame's view's vertex count to 0

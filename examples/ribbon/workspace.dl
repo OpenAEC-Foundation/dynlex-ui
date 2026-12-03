@@ -1,16 +1,9 @@
 # Application chrome uses window coordinates; slide artwork scales independently.
 import slide.dl
 
-class:
-    patterns:
-        ribbon demo state
-    members:
-        view as a pointer to UI view
-
 to paint the ribbon workspace on {a pointer to UI canvas frame:canvas}:
-    set state to canvas's instance's state as a pointer to ribbon demo state
-    set view to state's view
     set frame to canvas's frame
+    set view to frame's view
     set ink to UI ink 47 51 59
     set muted to UI ink 107 113 122
     set orange to UI ink 184 65 38

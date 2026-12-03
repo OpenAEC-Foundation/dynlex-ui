@@ -201,6 +201,8 @@ try {
   await command('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await command('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/` });
   await waitFor('window.uiTest?.stats()[0]?.paints > 0 && !window.uiTest.stats()[0].scheduled');
+  assert.equal(await evaluate('document.title'), await evaluate('document.querySelector("canvas").getAttribute("aria-label")'),
+    'The browser tab should use the declared window title');
   if (example === 'pictures') await waitFor('window.uiTest.images() >= 2 && !window.uiTest.stats()[0].scheduled');
   const before = await evaluate('window.uiTest.stats()[0]');
   assert.equal(before.api, graphicsMode === 'webgpu' ? 'webgpu' :
@@ -220,6 +222,18 @@ try {
     await fs.writeFile(`.cache/${name}-${graphicsMode}.png`, png);
     return result.data;
   };
+  await evaluate(`import("/platform/fonts.js").then(({createFontServices}) => {
+    let next = 0;
+    const fonts = createFontServices(null, new Map(), new Map(), () => ++next);
+    for (const weight of [400, 600]) {
+      const expected = fonts.open(null, "", 18, weight);
+      const missing = fonts.open(null, "DynLex Test Missing Family 4319", 18, weight);
+      if (fonts.width(expected, "Hello, DynLex") !== fonts.width(missing, "Hello, DynLex"))
+        throw new Error("Missing named UI fonts did not use the system font");
+      fonts.close(expected);
+      fonts.close(missing);
+    }
+  })`);
   const initialImage = await screenshot(`${example}-browser`);
   const motion = (x, y) => command('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
   const click = async (x, y) => {
@@ -258,10 +272,11 @@ try {
     assert((await evaluate('window.uiTest.stats()[0]')).paints > paused, 'Escape must resume the run');
     await key('Escape', 'Escape', 27); await settled();
   } else if (example === 'text') {
-    await click(33, 450); await settled();
+    assert(!await evaluate('window.uiTest.drawn().includes("Ready")'), 'The window should start with its authored content');
+    await click(33, 362); await settled();
     assert.equal(await evaluate('document.activeElement.tagName'), 'CANVAS',
       'Selecting read-only text activated the browser text editor');
-    await click(180, 250);
+    await click(180, 162);
     assert.equal(await evaluate('document.querySelector("canvas").style.cursor'), 'text');
     await key('a', 'KeyA', 65, 2);
     await command('Input.insertText', { text: 'Café 🙂' });
@@ -278,10 +293,12 @@ try {
     await waitFor(`navigator.clipboard.readText().then(text => text.length === 5001 && text.endsWith('é'))`);
     await command('Input.insertText', { text: 'A brighter way forward' }); await settled();
     await screenshot('text-browser-edited');
-    await motion(33, 450);
-    await command('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, x: 33, y: 450 });
-    await motion(400, 498);
-    await command('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, x: 400, y: 498 });
+    await click(180, 300);
+    await waitFor('window.uiTest.drawn().includes("Saved: A brighter way forward")');
+    await motion(33, 362);
+    await command('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', clickCount: 1, x: 33, y: 362 });
+    await motion(400, 410);
+    await command('Input.dispatchMouseEvent', { type: 'mouseReleased', button: 'left', clickCount: 1, x: 400, y: 410 });
     await key('c', 'KeyC', 67, 2); await settled();
     await waitFor('navigator.clipboard.readText().then(text => text.startsWith(' + JSON.stringify('Drag across this sentence to select text in the canvas.\nThe same') + '))');
     await screenshot('text-browser-selected');

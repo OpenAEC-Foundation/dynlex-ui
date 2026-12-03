@@ -30,8 +30,8 @@ to submit browser UI {a pointer to UI view:view} vertices {a pointer to UI verte
     set last to UI surface point (a UI point at (view's clip's x + view's clip's width) and (view's clip's y + view's clip's height)) in view
     @intrinsic("call", "dynlex_ui", "ui_triangles", nothing, view's window, vertices, count, texture, first's x, first's y, last's x - first's x, last's y - first's y)
 
-to get a browser UI [font] in {a pointer to UI view:view} from {C string:path} sized {integer:size} with ascent {a pointer to a floating-point number:ascent} and descent {a pointer to a floating-point number:descent}:
-    return @intrinsic("call", "dynlex_ui", "ui_open_font", a pointer, view's window, path, size, ascent, descent)
+to get a browser UI [font] in {a pointer to UI view:view} from {C string:path} sized {integer:size} with ascent {a pointer to a floating-point number:ascent} and descent {a pointer to a floating-point number:descent} weighing {integer:weight}:
+    return @intrinsic("call", "dynlex_ui", "ui_open_font", a pointer, view's window, path, size, ascent, descent, weight)
 
 to release browser UI font {a pointer:resource}:
     @intrinsic("call", "dynlex_ui", "ui_close_font", nothing, resource)
@@ -76,9 +76,9 @@ to get the browser UI icon in {a pointer to UI view:view} from {a pointer to UI 
 to release browser UI texture in {a pointer to UI view:view} holding {a pointer:texture}:
     @intrinsic("call", "dynlex_ui", "ui_release_texture", nothing, texture)
 
-to get a UI texture from RGBA bytes {a pointer to a byte:pixels} sized {integer:width} by {integer:height} in {a pointer to UI view:view}:
-    set resource to @intrinsic("call", "dynlex_ui", "ui_image_upload", a pointer, view's window, pixels, width, height)
-    return @intrinsic("construct", UI texture, resource, width, height)
+to get the browser UI texture resource from RGBA bytes {a pointer to a byte:pixels} sized {integer:width} by {integer:height} in {a pointer to UI view:view}:
+    set uploaded to @intrinsic("call", "dynlex_ui", "ui_image_upload", a pointer, view's window, pixels, width, height)
+    return uploaded
 
 to copy browser UI text in {a pointer to UI view:view} containing {C string:text} counting {integer:count}:
     @intrinsic("call", "dynlex_ui", "ui_copy", nothing, text, count)

@@ -1,0 +1,29 @@
+import libraries.dl
+import system_fonts_linux.dl
+import system_fonts_macos.dl
+import system_fonts_windows.dl
+
+class:
+    patterns:
+        native UI system face
+    members:
+        location as a string
+        postscript as a string
+        data as a pointer
+        length as a C long integer
+        index as a C long integer
+        variation weight as an integer
+
+to get a native UI font string from {C string:value}:
+    set count to the length of value
+    set buffer to a new string buffer containing count bytes
+    ignore @intrinsic("call", "libc", "memcpy", a pointer, the data of buffer, value, (count + 1) as a word sized unsigned integer)
+    return buffer
+
+to get a native UI system face named {C string:name} weighing {integer:weight} sized {integer:size}:
+    if the build target is Windows:
+        return the Windows UI font named name weighing weight
+    else if the build target is macOS:
+        return the macOS UI font named name weighing weight sized size
+    else:
+        return the Fontconfig UI font named name weighing weight

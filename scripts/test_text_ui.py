@@ -11,7 +11,7 @@ from native_ui_test import click, close_window, named_window, press_key, private
 
 
 CASES = {
-    'field': ('text_editing', b'writing room', 250, 'shared\n'),
+    'field': ('text_editing', b'writing room', 162, 'shared\nSaved: shared\n'),
     'area': ('text_area', b'query room', 80, 'shared\nline\n'),
 }
 
@@ -49,6 +49,8 @@ def drive(project, executable, snapshot, case):
         key(0xFF51, 1)  # Shift-left selects the preceding character.
         key(ord('x'), 4)
         key(ord('v'), 4)  # Paste through GLFW into the shared text event queue.
+        if case == 'field':
+            click(x, display, root, window, 180, 300)
         if snapshot:
             time.sleep(0.2)
             image = screenshot(x, display, window, 960, 640)

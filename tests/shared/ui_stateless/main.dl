@@ -1,4 +1,5 @@
-import ../../../ui/components.dl
+import ../../../testing/driver.dl
+import lib/text.dl
 
 window reading room:
     heading "Hello, DynLex"
@@ -6,5 +7,22 @@ window reading room:
 
 set interface to an instance of reading room
 require condition (interface's description = reading room) reporting "The stateless UI lost its description"
+set view to a UI view of (the address of interface) sized 500 by 400 using system fonts with the test UI driver
+ignore update UI view (the address of view)
+set drawn to (view's window as a pointer to test UI surface)'s drawn
+require condition (drawn contains "Hello, DynLex") reporting "The authored window heading did not paint"
+require condition ((drawn contains "reading room") = false) reporting "The window title was painted into the content"
+close the address of view
+close the address of interface
+
+window empty room:
+
+set interface to an instance of empty room
+set view to a UI view of (the address of interface) sized 500 by 400 using system fonts with the test UI driver
+ignore update UI view (the address of view)
+set surface to view's window as a pointer to test UI surface
+require condition ((surface's paints = 1) and (surface's drawn = "") and (view's vertex count = 0)) reporting "An empty window drew unsolicited content"
+require condition (view's layout's bounds' height = 336.0) reporting "The layout reserved space for an unrequested footer"
+close the address of view
 close the address of interface
 print line "Stateless UI passed"

@@ -1,4 +1,4 @@
-import ../../ui/browser.dl
+import ../../ui/window.dl
 
 appearance page appearance:
     maximum width is 800
@@ -7,13 +7,14 @@ appearance page appearance:
     gap is 20
     background is UI ink 246 248 252
     text is UI ink 31 41 55
-    font is "assets/fonts/NotoSans-Regular.ttf"
+    font family is "Noto Sans"
     font size is 16
     when viewport is below 600:
         padding is 16
 
 appearance title appearance:
-    font is "assets/fonts/NotoSans-SemiBold.ttf"
+    font family is "Noto Sans"
+    font is bold
     font size is 32
 
 appearance card appearance:
@@ -88,25 +89,9 @@ to [reset form preferences] {a pointer to UI instance:instance}:
     set the text of "Mode" in instance to "Focused"
     refresh form summary instance
 
-to [close form workspace] {a pointer to UI view:view}:
-    set instance to view's instance
-    close view
-    close instance
-    destroy the value at view
-    deallocate view
-    destroy the value at instance
-    deallocate instance
-
-function open form workspace:
-    globals:
-        form workspace
-    execute:
-        set instance to storage for one slot initialized with (an instance of form workspace)
-        for each label in ["Name", "Auto save", "Mode"]:
-            bind (the control labeled label in instance) in instance to (the function named "refresh form summary $") for event 0
-        bind (the control labeled "Reset preferences" in instance) in instance to (the function named "reset form preferences $") for event 0
-        set view to storage for one slot initialized with (a UI view of instance sized 800 by 800 using fonts "assets/fonts/NotoSans-Regular.ttf" and "assets/fonts/NotoSans-SemiBold.ttf" with the browser UI driver)
-        set view's close action to (the function named "close form workspace $") as a pointer
-        run view
-
-open form workspace
+set instance to an instance of form workspace
+set context to the address of instance
+for each label in ["Name", "Auto save", "Mode"]:
+    bind (the control labeled label in context) in context to (the function named "refresh form summary $") for event 0
+bind (the control labeled "Reset preferences" in context) in context to (the function named "reset form preferences $") for event 0
+run instance

@@ -77,6 +77,7 @@ window geometry dash:
     group at 28 744 sized 1224 by 20:
         caption "SPACE / UP / CLICK  JUMP     HOLD  REPEAT ON LANDING     P / ESC  PAUSE     R  RETRY     TAB + ENTER  NAVIGATE     Q  QUIT"
     style:
+        the window opens at 1280 by 780 pixels
         the interface uses a "midnight" theme
         the interface fits 1280 by 780 pixels
         the window is at least 960 by 585 pixels

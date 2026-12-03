@@ -1,0 +1,45 @@
+import platform_types.dl
+import declarations.dl
+
+class:
+    patterns:
+        UI window settings
+    members:
+        width as an integer
+        height as an integer
+        regular as UI font selection
+        bold as UI font selection
+
+local function the window style rule of kind {integer:kind} in {UI reference:description}:
+    execute:
+        set selected to 0 as UI reference
+        loop index from 0 to description's count:
+            set group to the UI child at index in description
+            if group's kind = 6:
+                loop item from 0 to group's count:
+                    set candidate to the UI child at item in group
+                    if candidate's kind = kind:
+                        require condition (selected = (0 as UI reference)) reporting "A window style may specify each initial size or font setting only once"
+                        set selected to candidate
+        return selected
+
+local function the UI window font for {UI reference:rule} weighing {integer:weight}:
+    execute:
+        if rule's variant = "family":
+            return a UI font family (rule's text) weighing weight
+        require condition (rule's text != "") reporting "A UI font file path must not be empty"
+        return a UI font file (rule's text)
+
+to get the UI window settings for {UI reference:description}:
+    set result to @intrinsic("construct", UI window settings, 800, 600, the system UI regular font, the system UI bold font)
+    set size to the window style rule of kind (the UI window size kind) in description
+    if size != (0 as UI reference):
+        set result's width to size's width
+        set result's height to size's height
+    set regular to the window style rule of kind (the UI regular font kind) in description
+    if regular != (0 as UI reference):
+        set result's regular to the UI window font for regular weighing 400
+    set bold to the window style rule of kind (the UI bold font kind) in description
+    if bold != (0 as UI reference):
+        set result's bold to the UI window font for bold weighing 600
+    return result

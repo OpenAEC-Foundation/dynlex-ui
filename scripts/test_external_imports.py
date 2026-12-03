@@ -16,11 +16,11 @@ def main():
     with tempfile.TemporaryDirectory(prefix='dynlex-ui-client-') as temporary:
         folder = Path(temporary)
         source = folder / 'main.dl'
+        source.write_text(f'import {project / "ui/window.dl"}\n'
+                          'window client window:\n    button "Hello"\n'
+                          'set instance to an instance of client window\n'
+                          'close the address of instance\n')
         for platform in ['native', 'browser']:
-            source.write_text(f'import {project / "ui" / (platform + ".dl")}\n'
-                              'window client window:\n    button "Hello"\n'
-                              'set instance to an instance of client window\n'
-                              'close the address of instance\n')
             report = subprocess.run([str(compiler), str(source), '--dump-dependencies'], cwd=folder,
                                     check=True, capture_output=True, text=True)
             graph = json.loads(report.stdout)
@@ -32,8 +32,6 @@ def main():
             subprocess.run(command, cwd=folder, check=True)
             if platform == 'native':
                 subprocess.run([str(output)], cwd=folder, check=True)
-            else:
-                assert not any('/platform/native/' in path for path in graph['sources']), graph
             print(f'{platform}: external client imports and compiles without the SDK working directory', flush=True)
 
 

@@ -9,6 +9,7 @@ class:
     members:
         resource as a pointer
         view as a pointer to UI view
+        running as a boolean
         frame as a graphics frame
         library as a pointer
         hand cursor as a pointer
@@ -20,3 +21,4 @@ class:
         native UI face
     members:
         typeface as a font
+        data as a pointer

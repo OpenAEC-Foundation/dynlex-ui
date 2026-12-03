@@ -58,6 +58,7 @@ window spatial studio:
     group at 32 736 sized 1216 by 20:
         caption "P  PAUSE     R  RESET VIEW     TAB + ENTER  NAVIGATE     ESC  CLOSE"
     style:
+        the window opens at 1280 by 780 pixels
         the interface uses a "midnight" theme
         the interface fits 1280 by 780 pixels
         the window is at least 960 by 585 pixels

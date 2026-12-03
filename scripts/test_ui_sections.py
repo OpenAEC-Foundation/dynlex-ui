@@ -37,22 +37,22 @@ def drive(project, executable, snapshot):
         while time.monotonic() < deadline:
             image = screenshot(x, display, window, 840, 600)
             try:
-                if x.XGetPixel(image, 40, 180) & 0xFFFFFF == 0x207B57:
+                if x.XGetPixel(image, 40, 92) & 0xFFFFFF == 0x207B57:
                     break
             finally:
                 x.XDestroyImage(image)
             time.sleep(0.1)
         else:
             raise RuntimeError("The declarative toolbar was not rendered")
-        click(x, display, root, window, 100, 190)
-        click(x, display, root, window, 100, 190)
-        click(x, display, root, window, 210, 190)
+        click(x, display, root, window, 100, 102)
+        click(x, display, root, window, 100, 102)
+        click(x, display, root, window, 210, 102)
         x.XWarpPointer(display, 0, window, 0, 0, 0, 0, 780, 480)
         x.XFlush(display)
         time.sleep(0.3)
         image = screenshot(x, display, window, 840, 600)
         try:
-            if x.XGetPixel(image, 50, 248) & 0xFFFFFF != 0x395DBE:
+            if x.XGetPixel(image, 50, 160) & 0xFFFFFF != 0x395DBE:
                 raise RuntimeError("The declarative blue table row was not rendered")
             if snapshot:
                 save_png(image, snapshot)

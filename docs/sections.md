@@ -14,9 +14,9 @@ Run these commands from this repository root, with a built DynLex checkout at `.
 ```
 
 The native example uses the existing Vulkan, GLFW, and FreeType libraries and the
-repository's Liberation Mono font. It shows rounded buttons, hover and press feedback,
-a table, and a status line. “New Project” increments the instance's project count;
-“Draw” changes its status. Escape closes the window.
+system UI font. It shows rounded buttons, hover and press feedback, and a table.
+“New Project” increments the instance's project count and updates the activity
+label. “Draw” updates the same label. Escape closes the window.
 
 Edit `examples/sections/project_description.dl` to change the description:
 
@@ -30,16 +30,18 @@ window project window:
         blue row:
             "name"
             col "amount"
+    (label "Project activity") with initial text ""
     style:
+        the window opens at 840 by 600 pixels
         tables are light blue
         table cells are 220 x 48 pixels
         buttons are green and have a 2 pixels border
     code:
         when the "New Project" button is clicked:
             increment this project's state's count
-            set this window's status to "Projects created: " + (the string form of this project's state's count)
+            set the text of "Project activity" in this window to ("Projects created: " + (the string form of this project's state's count))
         when the "Draw" button is clicked:
-            set this window's status to "Draw selected"
+            set the text of "Project activity" in this window to "Draw selected"
 ```
 
 The color words above are file-local aliases for strings. Quoted colors work too:
@@ -47,9 +49,12 @@ The color words above are file-local aliases for strings. Quoted colors work too
 purple, and gold.
 Empty rows and cells come from the table dimensions.
 
-`project window` names the descriptor data. Defining it opens no window and registers
-no handlers. `examples/sections/project.dl` creates application state, creates a UI
-instance, and opens the native view. `tests/integration/ui_sections/main.dl` uses the same
+`project window` names the descriptor data. `examples/sections/project.dl` imports
+`ui/window.dl`, creates application state, and runs an instance of that descriptor.
+Closing the UI releases the instance and runs the application's state cleanup. The
+style sets the initial desktop window size and leaves font selection to the platform.
+See the [window example and default settings](../README.md#authoring).
+`tests/integration/ui_sections/main.dl` uses the same
 description without a renderer and verifies independent instances and the blue row's
 width, which is 440 pixels with this style.
 

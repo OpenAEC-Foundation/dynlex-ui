@@ -67,6 +67,7 @@ window lexi arcade:
     group at 32 736 sized 1136 by 20:
         caption "ARROWS / A D  MOVE     SPACE  PAUSE     R  RESTART     TAB + ENTER  NAVIGATE     ESC  CLOSE"
     style:
+        the window opens at 1200 by 780 pixels
         the interface uses a "midnight" theme
         the interface fits 1200 by 780 pixels
         the window is at least 900 by 585 pixels

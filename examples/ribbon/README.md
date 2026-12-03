@@ -23,7 +23,7 @@ python3 scripts/build.py ribbon --dynlex ../dynlex --target native
 ```
 
 The executable stays in `build` rather than the temporary directory. The bundled
-Noto fonts are resolved relative to the checkout, so keep it as the working directory.
+The window uses the system UI font.
 
 `interface.dl` is the form. Groups size themselves from their children; adding a
 command or rearranging a column requires no coordinates or event wiring:
@@ -108,8 +108,8 @@ control identity, selection and keyboard focus. A separate `the interface fits
 letterboxes the scene without constraining the native window's aspect ratio.
 
 The editor illustration is separate in `workspace.dl` and the slide artwork in
-`slide.dl`; `program.dl` binds the workspace to the form's canvas. The form
-imports only the UI description library and can be inspected without a renderer.
+`slide.dl`. The form binds the workspace through the canvas paint event in its
+declaration.
 
 The native check uses a private X display and exercises every tab, unbound commands,
 34 hover targets, populated menus, selection persistence, keyboard navigation,
@@ -122,4 +122,4 @@ python3 -B scripts/test_ribbon_ui.py . ../dynlex/build/dynlex --snapshots /tmp/r
 ```
 
 For the browser, run `python3 scripts/build.py ribbon --dynlex ../dynlex` and
-serve `dist/ribbon` over localhost or HTTPS. Both entry points run `program.dl`.
+serve `dist/ribbon` over localhost or HTTPS. Both entry points use the same window declaration.
