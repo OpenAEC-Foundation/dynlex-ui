@@ -1,0 +1,53 @@
+import system_fonts.dl
+
+local function the Fontconfig UI match for {C string:family} weighing {integer:weight} in {a pointer:module}:
+    execute:
+        set request to @intrinsic("call pointer", (the native UI symbol "FcPatternCreate" in module), a pointer)
+        require condition (request != (0 as a pointer)) reporting "Creating a Fontconfig font request failed"
+        set addString to the native UI symbol "FcPatternAddString" in module
+        set addInteger to the native UI symbol "FcPatternAddInteger" in module
+        set addBoolean to the native UI symbol "FcPatternAddBool" in module
+        require condition (@intrinsic("call pointer", addString, an integer, request, "family", family) != 0) reporting "Setting the Fontconfig family failed"
+        require condition (@intrinsic("call pointer", addInteger, an integer, request, "weight", weight) != 0) reporting "Setting the Fontconfig weight failed"
+        require condition (@intrinsic("call pointer", addInteger, an integer, request, "slant", 0) != 0) reporting "Setting the Fontconfig slant failed"
+        require condition (@intrinsic("call pointer", addBoolean, an integer, request, "scalable", 1) != 0) reporting "Setting the Fontconfig scalable attribute failed"
+        require condition (@intrinsic("call pointer", (the native UI symbol "FcConfigSubstitute" in module), an integer, 0 as a pointer, request, 0) != 0) reporting "Applying Fontconfig settings failed"
+        @intrinsic("call pointer", (the native UI symbol "FcDefaultSubstitute" in module), nothing, request)
+        set status to 0
+        set matched to @intrinsic("call pointer", (the native UI symbol "FcFontMatch" in module), a pointer, 0 as a pointer, request, the address of status)
+        @intrinsic("call pointer", (the native UI symbol "FcPatternDestroy" in module), nothing, request)
+        require condition ((matched != (0 as a pointer)) and (status = 0)) reporting "Fontconfig could not find a usable system font"
+        return matched
+
+local function the Fontconfig match {a pointer:matched} has family {C string:family} in {a pointer:module}:
+    execute:
+        set read to the native UI symbol "FcPatternGetString" in module
+        set compare to the native UI symbol "FcStrCmpIgnoreCase" in module
+        set name to 0 as a C string
+        set position to 0
+        loop while @intrinsic("call pointer", read, an integer, matched, "family", position, the address of name) = 0:
+            if @intrinsic("call pointer", compare, an integer, name, family) = 0:
+                return true
+            increment position
+        return false
+
+to get the Fontconfig UI font named {C string:name} weighing {integer:weight}:
+    set module to a native UI library named "libfontconfig.so.1"
+    set convertWeight to the native UI symbol "FcWeightFromOpenType" in module
+    set nativeWeight to @intrinsic("call pointer", convertWeight, an integer, weight)
+    set destroy to the native UI symbol "FcPatternDestroy" in module
+    set family to "system-ui" if name = "", else name
+    set matched to the Fontconfig UI match for family weighing nativeWeight in module
+    if (name != "") and not (the Fontconfig match matched has family name in module):
+        @intrinsic("call pointer", destroy, nothing, matched)
+        set matched to the Fontconfig UI match for "system-ui" weighing nativeWeight in module
+    set pathname to 0 as a C string
+    set faceIndex to 0
+    require condition (@intrinsic("call pointer", (the native UI symbol "FcPatternGetString" in module), an integer, matched, "file", 0, the address of pathname) = 0) reporting "The Fontconfig font has no file"
+    require condition (@intrinsic("call pointer", (the native UI symbol "FcPatternGetInteger" in module), an integer, matched, "index", 0, the address of faceIndex) = 0) reporting "The Fontconfig font has no faceIndex"
+    set selected to a new native UI system face
+    set selected's location to a native UI font string from pathname
+    set selected's index to faceIndex as a C long integer
+    @intrinsic("call pointer", destroy, nothing, matched)
+    release native UI library module
+    return selected

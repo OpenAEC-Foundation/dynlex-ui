@@ -5,20 +5,20 @@ import ../../examples/snake/application.dl
 set match to a new snake session
 arrange the opening trail in the address of match
 set interface to an instance of snake studio with state (the address of match)
-set view to a desktop view of (the address of interface) sized 1120 by 760 using fonts "assets/fonts/NotoSans-Regular.ttf" and "assets/fonts/NotoSans-SemiBold.ttf"
-@intrinsic("call pointer", view's driver's poll, nothing, the address of view)
+set view to the desktop view of interface
+@intrinsic("call pointer", view's driver's poll, nothing, view)
 set frame to 0
 loop while frame < 8:
-    refresh the snake interface in the address of view
-    paint UI view the address of view
+    refresh the snake interface in view
+    paint UI view view
     increment frame
-set started to the time since start for (the native UI surface in (the address of view))'s resource
+set started to the time since start for (the native UI surface in view)'s resource
 set frame to 0
 loop while frame < 60:
-    refresh the snake interface in the address of view
-    paint UI view the address of view
+    refresh the snake interface in view
+    paint UI view view
     increment frame
-set duration to (the time since start for (the native UI surface in (the address of view))'s resource) - started
+set duration to (the time since start for (the native UI surface in view)'s resource) - started
 print line (60.0 / duration)
 
 set match's length to the snake board capacity
@@ -31,9 +31,9 @@ loop while index < match's length:
         set column to (the snake board width - 1) - column
     store a snake cell at column and row into match's body at index
     increment index
-refresh the snake interface in the address of view
-paint UI view the address of view
-paint UI view the address of view
+refresh the snake interface in view
+paint UI view view
+paint UI view view
 
 begin a run in the address of match
 set index to 0
@@ -44,12 +44,11 @@ update the address of match after 0.12 seconds
 require condition (match's phase = the finished screen) reporting "The collision tick did not end the run"
 set frame to 0
 loop while frame < 32:
-    refresh the snake interface in the address of view
-    paint UI view the address of view
+    refresh the snake interface in view
+    paint UI view view
     update the address of match after (1.0 / 60.0) seconds
     increment frame
 require condition ((match's phase = the finished screen) and (match's impact time = the snake impact duration)) reporting "The native impact sequence did not settle"
-close the address of view
-close the address of interface
+close desktop window interface
 close the address of match
 print line "Snake rendering passed"

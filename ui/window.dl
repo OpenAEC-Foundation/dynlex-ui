@@ -1,0 +1,49 @@
+import declarations.dl
+import native.dl
+import browser.dl
+
+local function the UI window driver:
+    execute:
+        if the build target is WebAssembly:
+            return the browser UI driver
+        return the native UI driver
+
+function the window view of {UI instance:instance}:
+    replacement:
+        the owned UI view for (the address of instance) with the UI window driver
+
+to request close of {a pointer to UI instance:instance}:
+    set view to instance's owned view as a pointer to UI view
+    require condition (view != (0 as a pointer to UI view)) reporting "The UI window has no view to close"
+    set view's closed to true
+    @intrinsic("call pointer", view's driver's wake, nothing, view)
+
+local function finish the owned UI window in {a pointer to UI view:view}:
+    execute:
+        set instance to view's instance
+        if view's cleanup action != (0 as a pointer):
+            @intrinsic("call pointer", view's cleanup action, nothing, view)
+        release the owned UI view for instance
+        close instance
+        destroy the value at instance
+        deallocate instance
+
+local function run the owned UI window of {a pointer to UI instance:source} with cleanup {a pointer:action}:
+    execute:
+        # A browser host retains this instance after the Wasm entry point returns.
+        require condition (source's description != (0 as UI reference)) reporting "A UI window requires a live instance"
+        set instance to storage for one slot initialized with (the value at source)
+        set view to the owned UI view for instance with the UI window driver
+        set view's instance to instance
+        set the value at source to a new UI instance
+        set view's cleanup action to action
+        set view's close action to (the function named "finish the owned UI window in $") as a pointer
+        run view
+
+function run {UI instance:instance}:
+    replacement:
+        run the owned UI window of (the address of instance) with cleanup (0 as a pointer)
+
+function run {UI instance:instance} with cleanup {a callback:action}:
+    replacement:
+        run the owned UI window of (the address of instance) with cleanup (action as a pointer)

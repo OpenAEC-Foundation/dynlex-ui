@@ -74,8 +74,8 @@ class:
         display as a UI font
         strong as a UI font
         brand as a UI font
-        regular path as a C string
-        bold path as a C string
+        regular font as UI font selection
+        bold font as UI font selection
         fonts as a pointer to UI font cache entry
         last paint as a floating-point number
         frame seconds as a floating-point number
@@ -112,6 +112,7 @@ class:
         input action as a pointer
         frame action as a pointer
         close action as a pointer
+        cleanup action as a pointer
         overlays as a pointer to UI overlay
         keys as a boolean array of 512 items
 

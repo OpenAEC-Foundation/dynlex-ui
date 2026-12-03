@@ -2,10 +2,10 @@ import lib/shader.dl
 import lib/geometry.dl
 
 # Physical image bounds supplied by the host, including a canvas's origin.
-the study width means: @intrinsic("shader uniform", "study_width", 1)
-the study height means: @intrinsic("shader uniform", "study_height", 2)
-the study left means: @intrinsic("shader uniform", "study_left", 3)
-the study top means: @intrinsic("shader uniform", "study_top", 4)
+the study width means: the shader uniform named "study_width" at binding 1 as a 32 bit floating-point number
+the study height means: the shader uniform named "study_height" at binding 2 as a 32 bit floating-point number
+the study left means: the shader uniform named "study_left" at binding 3 as a 32 bit floating-point number
+the study top means: the shader uniform named "study_top" at binding 4 as a 32 bit floating-point number
 the study x means: the fragment x coordinate - the study left
 the study y means: the fragment y coordinate - the study top
 

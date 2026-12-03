@@ -53,7 +53,7 @@ export function connectInput(surface, send, schedule) {
     const scale = box.height / (value.font.ascent + value.font.descent);
     Object.assign(input.style, { left: bounds.left + box.x + 'px', top: bounds.top + box.y + 'px',
       height: box.height + 'px', lineHeight: box.height + 'px', fontSize: value.font.size * scale + 'px',
-      fontFamily: '"' + value.font.family + '"', fontWeight:String(value.font.weight) });
+      fontFamily: value.font.family, fontWeight:String(value.font.weight) });
     if (!composing) {
       if (input.value !== value.text) input.value = value.text;
       const first = Math.min(value.anchor, value.caret), last = Math.max(value.anchor, value.caret);

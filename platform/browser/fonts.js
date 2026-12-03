@@ -11,6 +11,12 @@ export async function loadFonts(paths, base) {
   return new Map(loaded);
 }
 
+const systemFamily = "system-ui";
+function quotedFamily(name) {
+  return '"' + name.replace(/["\\\x00-\x1f\x7f]/g, character =>
+    '\\' + character.codePointAt(0).toString(16) + ' ') + '"';
+}
+
 export function createFontServices(gpu, faces, resources, id) {
   const fonts = new Map();
   const cache = new Map();
@@ -19,7 +25,7 @@ export function createFontServices(gpu, faces, resources, id) {
   const measure = new OffscreenCanvas(1, 1).getContext("2d");
 
   function use(context, font, scale = 1) {
-    context.font = `${font.weight} ${font.size * scale}px "${font.family}"`;
+    context.font = `${font.weight} ${font.size * scale}px ${font.family}`;
     context.fontKerning = "none";
     context.textBaseline = "alphabetic";
     context.fillStyle = "white";
@@ -41,8 +47,16 @@ export function createFontServices(gpu, faces, resources, id) {
     gpu.retire(entry.texture);
   }
 
-  function open(surface, path, size) {
-    const { family, weight } = faces.get(path);
+  function open(surface, name, size, weight = 0) {
+    let family;
+    if (weight === 0) {
+      const face = faces.get(name);
+      if (!face) throw new Error(`The application did not register the UI font "${name}"`);
+      family = quotedFamily(face.family);
+      weight = face.weight;
+    } else {
+      family = name ? `${quotedFamily(name)}, ${systemFamily}` : systemFamily;
+    }
     const handle = id();
     fonts.set(handle, { surface, family, size, weight });
     return handle;

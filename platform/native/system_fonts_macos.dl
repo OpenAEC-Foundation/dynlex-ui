@@ -1,0 +1,65 @@
+import system_fonts.dl
+
+local function the macOS UI font text of {a pointer:value} in {a pointer:foundation}:
+    execute:
+        set length to @intrinsic("call pointer", (the native UI symbol "CFStringGetLength" in foundation), a word sized integer, value)
+        # A UTF-8 scalar occupies at most three bytes per UTF-16 code unit.
+        set capacity to length * 3 + 1
+        set buffer to a new string buffer containing capacity bytes
+        require condition (@intrinsic("call pointer", (the native UI symbol "CFStringGetCString" in foundation), an 8 bit unsigned integer, value, the data of buffer, capacity, 134217984) != 0) reporting "Converting a Core Text font name or path failed"
+        return buffer
+
+local function a macOS UI font matching {C string:name} weighing {integer:weight} sized {integer:size} in {a pointer:core} and {a pointer:foundation}:
+    execute:
+        set null to 0 as a pointer
+        set release to the native UI symbol "CFRelease" in foundation
+        if name != "":
+            set request to @intrinsic("call pointer", (the native UI symbol "CFStringCreateWithCString" in foundation), a pointer, null, name, 134217984)
+            require condition (request != null) reporting "Creating a Core Text font request failed"
+            set candidate to @intrinsic("call pointer", (the native UI symbol "CTFontCreateWithName" in core), a pointer, request, size as a floating-point number, null)
+            require condition (candidate != null) reporting "Creating a Core Text font failed"
+            set family to @intrinsic("call pointer", (the native UI symbol "CTFontCopyFamilyName" in core), a pointer, candidate)
+            set postscript to @intrinsic("call pointer", (the native UI symbol "CTFontCopyPostScriptName" in core), a pointer, candidate)
+            set compare to the native UI symbol "CFStringCompare" in foundation
+            set matches to (@intrinsic("call pointer", compare, a word sized integer, family, request, 1 as a word sized unsigned integer) = 0) or (@intrinsic("call pointer", compare, a word sized integer, postscript, request, 1 as a word sized unsigned integer) = 0)
+            @intrinsic("call pointer", release, nothing, postscript)
+            @intrinsic("call pointer", release, nothing, family)
+            @intrinsic("call pointer", release, nothing, request)
+            if matches:
+                if weight > 400:
+                    # kCTFontBoldTrait. When a family has no bold variant, keep its matched face.
+                    set thicker to @intrinsic("call pointer", (the native UI symbol "CTFontCreateCopyWithSymbolicTraits" in core), a pointer, candidate, size as a floating-point number, null, 2, 2)
+                    if thicker != null:
+                        @intrinsic("call pointer", release, nothing, candidate)
+                        return thicker
+                return candidate
+            @intrinsic("call pointer", release, nothing, candidate)
+        # kCTFontUIFontSystem and kCTFontUIFontEmphasizedSystem.
+        set role to 3 if weight > 400, else 2
+        set selected to @intrinsic("call pointer", (the native UI symbol "CTFontCreateUIFontForLanguage" in core), a pointer, role, size as a floating-point number, null)
+        require condition (selected != null) reporting "Core Text could not resolve the system UI font"
+        return selected
+
+to get the macOS UI font named {C string:name} weighing {integer:weight} sized {integer:size}:
+    set core to a native UI library named "/System/Library/Frameworks/CoreText.framework/CoreText"
+    set foundation to a native UI library named "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation"
+    set selected to a macOS UI font matching name weighing weight sized size in core and foundation
+    set key to the value at ((the native UI symbol "kCTFontURLAttribute" in core) as a pointer to a pointer)
+    set url to @intrinsic("call pointer", (the native UI symbol "CTFontCopyAttribute" in core), a pointer, selected, key)
+    require condition (url != (0 as a pointer)) reporting "The Core Text face has no font file URL"
+    set path to @intrinsic("call pointer", (the native UI symbol "CFURLCopyFileSystemPath" in foundation), a pointer, url, 0 as a word sized integer)
+    require condition (path != (0 as a pointer)) reporting "The Core Text face has no filesystem path"
+    set postscript to @intrinsic("call pointer", (the native UI symbol "CTFontCopyPostScriptName" in core), a pointer, selected)
+    require condition (postscript != (0 as a pointer)) reporting "The Core Text face has no PostScript name"
+    set result to a new native UI system face
+    set result's variation weight to weight
+    set result's location to the macOS UI font text of path in foundation
+    set result's postscript to the macOS UI font text of postscript in foundation
+    set release to the native UI symbol "CFRelease" in foundation
+    @intrinsic("call pointer", release, nothing, postscript)
+    @intrinsic("call pointer", release, nothing, path)
+    @intrinsic("call pointer", release, nothing, url)
+    @intrinsic("call pointer", release, nothing, selected)
+    release native UI library foundation
+    release native UI library core
+    return result

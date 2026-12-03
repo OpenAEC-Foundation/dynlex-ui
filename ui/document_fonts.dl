@@ -1,22 +1,29 @@
 import platform.dl
 
 to get a document UI font for {UI appearance settings:appearance} in {a pointer to UI view:view}:
-    set path to appearance's font path
-    if path = "":
-        set path to view's regular path
-        if appearance's bold:
-            set path to view's bold path
-    return a cached UI font from path sized (appearance's font size) in view
+    set choice to view's regular font
+    if appearance's bold:
+        set choice to view's bold font
+    if appearance's named font:
+        set weight to 600 if appearance's bold, else 400
+        set choice to a UI font family (appearance's font name) weighing weight
+    else if appearance's font name != "":
+        set choice to a UI font file (appearance's font name)
+    return a cached UI font for choice sized (appearance's font size) in view
 
 to get a cached UI font from {C string:path} sized {integer:size} in {a pointer to UI view:view}:
+    return a cached UI font for (a UI font file path) sized size in view
+
+to get a cached UI font for {UI font selection:choice} sized {integer:size} in {a pointer to UI view:view}:
     set entry to view's fonts
     loop while entry != @intrinsic("construct", a pointer to UI font cache entry):
-        if (entry's path = path) and (entry's font's size = size):
+        set existing to entry's selection
+        if ((existing's name = choice's name) and (existing's weight = choice's weight)) and (entry's font's size = size):
             return entry's font
         set entry to entry's next
     set entry to storage for one slot initialized with (a new UI font cache entry)
-    set entry's path to path
-    set entry's font to a UI font from path sized size in view
+    set entry's selection to choice
+    set entry's font to a UI font for choice sized size in view
     set entry's next to view's fonts
     set view's fonts to entry
     return entry's font

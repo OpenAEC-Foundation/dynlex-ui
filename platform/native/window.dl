@@ -82,7 +82,10 @@ to wake native UI {a pointer to UI view:view}:
 
 to launch native UI {a pointer to UI view:view}:
     set surface to the native UI surface in view
+    require condition (surface's running = false) reporting "This native window is already running"
+    require condition (view's closed = false) reporting "This native window has already closed"
     set surface's view to view
+    set surface's running to true
     show surface's resource
     loop while view's closed = false:
         set animation to update UI view view
@@ -94,6 +97,7 @@ to launch native UI {a pointer to UI view:view}:
                     wait for native UI view for remaining
             else:
                 wait for native UI view for -1.0
+    set surface's running to false
     if view's close action != (0 as a pointer):
         finish UI application view
 

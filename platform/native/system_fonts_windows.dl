@@ -1,0 +1,131 @@
+import system_fonts.dl
+import lib/unicode.dl
+
+class:
+    patterns:
+        native UI Windows LOGFONT
+    members:
+        dimensions as a 32 bit integer array of 5 items
+        attributes as an 8 bit unsigned integer array of 8 items
+        family as a 16 bit unsigned integer array of 32 items
+
+class:
+    patterns:
+        native UI Windows NONCLIENTMETRICS
+    members:
+        size as a 32 bit unsigned integer
+        frame metrics as a 32 bit integer array of 5 items
+        caption as native UI Windows LOGFONT
+        small caption metrics as a 32 bit integer array of 2 items
+        small caption as native UI Windows LOGFONT
+        menu metrics as a 32 bit integer array of 2 items
+        menu as native UI Windows LOGFONT
+        status font as native UI Windows LOGFONT
+        message font as native UI Windows LOGFONT
+        padded border as a 32 bit integer
+
+local function the DirectWrite method at {integer:slot} in {a pointer:object}:
+    execute:
+        set methods to the value at (object as a pointer to a pointer to a pointer)
+        return the item at slot in methods
+
+local function release a DirectWrite interface {a pointer:object}:
+    execute:
+        ignore @intrinsic("call pointer", (the DirectWrite method at 2 in object), a 32 bit unsigned integer, object)
+
+local function the DirectWrite family index for {a pointer:name} in {a pointer:collection}:
+    execute:
+        set position to 0 as a 32 bit unsigned integer
+        set exists to 0
+        set status to @intrinsic("call pointer", (the DirectWrite method at 5 in collection), an integer, collection, name, the address of position, the address of exists)
+        require condition (status >= 0) reporting "Finding a DirectWrite font family failed"
+        return (position as a 64 bit integer) if exists != 0, else ((-1) as a 64 bit integer)
+
+local function the Windows UI face at {integer:index} weighing {integer:weight} in {a pointer:collection}:
+    execute:
+        set family to 0 as a pointer
+        set selection to 0 as a pointer
+        set handle to 0 as a pointer
+        set status to @intrinsic("call pointer", (the DirectWrite method at 4 in collection), an integer, collection, index as a 32 bit unsigned integer, the address of family)
+        require condition (status >= 0) reporting "Opening a DirectWrite font family failed"
+        # DWRITE_FONT_STRETCH_NORMAL and DWRITE_FONT_STYLE_NORMAL.
+        set status to @intrinsic("call pointer", (the DirectWrite method at 7 in family), an integer, family, weight, 5, 0, the address of selection)
+        require condition (status >= 0) reporting "Matching a DirectWrite font weight failed"
+        set status to @intrinsic("call pointer", (the DirectWrite method at 13 in selection), an integer, selection, the address of handle)
+        require condition (status >= 0) reporting "Opening a DirectWrite font face failed"
+        release a DirectWrite interface selection
+        release a DirectWrite interface family
+        return handle
+
+local function a native UI system face from DirectWrite {a pointer:face}:
+    execute:
+        set null to 0 as a pointer
+        set file to null
+        set count to 0 as a 32 bit unsigned integer
+        set status to @intrinsic("call pointer", (the DirectWrite method at 4 in face), an integer, face, the address of count, null)
+        require condition ((status >= 0) and (count = 1)) reporting "The DirectWrite font must use a single OpenType file"
+        set status to @intrinsic("call pointer", (the DirectWrite method at 4 in face), an integer, face, the address of count, the address of file)
+        require condition (status >= 0) reporting "Opening the DirectWrite font file failed"
+        set key to null
+        set keySize to 0 as a 32 bit unsigned integer
+        set status to @intrinsic("call pointer", (the DirectWrite method at 3 in file), an integer, file, the address of key, the address of keySize)
+        require condition (status >= 0) reporting "Reading the DirectWrite font file key failed"
+        set loader to null
+        set status to @intrinsic("call pointer", (the DirectWrite method at 4 in file), an integer, file, the address of loader)
+        require condition (status >= 0) reporting "Opening the DirectWrite font file loader failed"
+        set stream to null
+        set status to @intrinsic("call pointer", (the DirectWrite method at 3 in loader), an integer, loader, key, keySize, the address of stream)
+        require condition (status >= 0) reporting "Opening the DirectWrite font stream failed"
+        set length to 0 as a 64 bit unsigned integer
+        set status to @intrinsic("call pointer", (the DirectWrite method at 5 in stream), an integer, stream, the address of length)
+        require condition (((status >= 0) and (length > 0)) and (length <= 2147483647)) reporting "Reading the DirectWrite font file size failed"
+        set fragment to null
+        set context to null
+        set status to @intrinsic("call pointer", (the DirectWrite method at 3 in stream), an integer, stream, the address of fragment, 0 as a 64 bit unsigned integer, length, the address of context)
+        require condition (status >= 0) reporting "Reading the DirectWrite font stream failed"
+        set buffer to @intrinsic("call", "libc", "malloc", a pointer, length as a word sized unsigned integer)
+        require condition (buffer != null) reporting "Allocating the DirectWrite font buffer failed"
+        ignore @intrinsic("call", "libc", "memcpy", a pointer, buffer, fragment, length as a word sized unsigned integer)
+        set result to a new native UI system face
+        set result's data to buffer
+        set result's length to length as a C long integer
+        set result's index to @intrinsic("call pointer", (the DirectWrite method at 5 in face), a 32 bit unsigned integer, face) as a C long integer
+        @intrinsic("call pointer", (the DirectWrite method at 4 in stream), nothing, stream, context)
+        release a DirectWrite interface stream
+        release a DirectWrite interface loader
+        release a DirectWrite interface file
+        return result
+
+to get the Windows UI font named {C string:name} weighing {integer:weight}:
+    set module to a native UI library named "dwrite.dll"
+    set userModule to a native UI library named "user32.dll"
+    # IID_IDWriteFactory in Windows GUID memory order.
+    set interfaceId to @intrinsic("construct", an 8 bit unsigned integer array of 16 items, 90, 238, 89, 184, 56, 216, 91, 75, 162, 232, 26, 220, 125, 147, 219, 72)
+    set factory to 0 as a pointer
+    set status to @intrinsic("call pointer", (the native UI symbol "DWriteCreateFactory" in module), an integer, 0, the address of interfaceId, the address of factory)
+    require condition (status >= 0) reporting "Creating the DirectWrite font factory failed"
+    set collection to 0 as a pointer
+    set status to @intrinsic("call pointer", (the DirectWrite method at 3 in factory), an integer, factory, the address of collection, 0)
+    require condition (status >= 0) reporting "Opening the DirectWrite system font collection failed"
+    set index to (-1) as a 64 bit integer
+    if name != "":
+        set encoded to the UTF-16 encoding of (the string form of name)
+        require condition (encoded's success) reporting "The Windows UI font name is invalid UTF-8"
+        set index to the DirectWrite family index for (the data of (encoded's storage)) in collection
+    if index < 0:
+        set settings to a new native UI Windows NONCLIENTMETRICS
+        set settings's size to (the size of native UI Windows NONCLIENTMETRICS) as a 32 bit unsigned integer
+        # SPI_GETNONCLIENTMETRICS identifies the font used for message text.
+        set success to @intrinsic("call pointer", (the native UI symbol "SystemParametersInfoW" in userModule), an integer, 41, settings's size, the address of settings, 0)
+        require condition (success != 0) reporting "Reading the Windows UI font setting failed"
+        set index to the DirectWrite family index for ((the address of (settings's message font's family)) as a pointer) in collection
+        require condition (index >= 0) reporting "DirectWrite could not find the Windows UI font"
+    set face to the Windows UI face at index weighing weight in collection
+    set result to a native UI system face from DirectWrite face
+    set result's variation weight to weight
+    release a DirectWrite interface face
+    release a DirectWrite interface collection
+    release a DirectWrite interface factory
+    release native UI library userModule
+    release native UI library module
+    return result

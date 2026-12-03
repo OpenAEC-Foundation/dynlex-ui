@@ -7,7 +7,8 @@ import subprocess
 import sys
 import tempfile
 import time
-from native_ui_test import click, close_window, named_window, private_display_environment, save_png, screenshot, x11_library
+from native_ui_test import (click, close_window, named_window, private_display_environment,
+                            save_png, screenshot, window_geometry, window_is_visible, x11_library)
 
 
 def drive(project, executable):
@@ -23,14 +24,20 @@ def drive(project, executable):
         while window is None and time.monotonic() < deadline:
             if app.poll() is not None:
                 raise RuntimeError(f'The image application exited: {app.communicate()}')
-            window = named_window(x, display, root, b'picture workspace')
+            candidate = named_window(x, display, root, b'picture workspace')
+            if candidate is not None and window_is_visible(x, display, candidate):
+                window = candidate
+                break
             time.sleep(0.1)
         if window is None:
             raise RuntimeError('The image application did not open')
+        size = window_geometry(x, display, window)[2:]
+        if size != (800, 600):
+            raise RuntimeError(f'The image application opened at {size}, expected (800, 600)')
 
         def verify(name, first, second):
             time.sleep(0.3)
-            image = screenshot(x, display, window, 800, 600)
+            image = screenshot(x, display, window, *size)
             try:
                 save_png(image, project / '.cache' / name)
                 for horizontal, expected in [(340, first), (460, second)]:

@@ -93,6 +93,16 @@ section style:
     value:
         UI node 6 with "" colored "" sized 0 by 0 bordered 0 containing the body's children acting no UI action
 
+the UI window size kind means: 52
+the UI regular font kind means: 53
+the UI bold font kind means: 54
+the window opens at {integer:width} by {integer:height} pixels means: UI node (the UI window size kind) with "" colored "" sized 0 by 0 bordered 0 containing no UI children acting no UI action at 0 0 measuring width by height styled ""
+the regular font file is {C string:path} means: UI node (the UI regular font kind) with path colored "" sized 0 by 0 bordered 0 containing no UI children acting no UI action
+the bold font file is {C string:path} means: UI node (the UI bold font kind) with path colored "" sized 0 by 0 bordered 0 containing no UI children acting no UI action
+
+the regular font is {C string:name} means: UI node (the UI regular font kind) with name colored "" sized 0 by 0 bordered 0 containing no UI children acting no UI action at 0 0 measuring 0 by 0 styled "family"
+the bold font is {C string:name} means: UI node (the UI bold font kind) with name colored "" sized 0 by 0 bordered 0 containing no UI children acting no UI action at 0 0 measuring 0 by 0 styled "family"
+
 tables are {C string:color} means: UI node 7 with "" colored color sized 0 by 0 bordered 0 containing no UI children acting no UI action
 table cells are {integer:width} x {integer:height} pixels means: UI node 8 with "" colored "" sized width by height bordered 0 containing no UI children acting no UI action
 buttons are {C string:color} and have a {integer:width} [pixel|pixels] border means: UI node 9 with "" colored color sized 0 by 0 bordered width containing no UI children acting no UI action
@@ -155,13 +165,13 @@ class:
     members:
         description as UI reference
         state as a pointer
-        status as a string
         handlers as a pointer to UI handler
         values as UI values
         page as UI reference
         reduced motion as a boolean
         revision as an integer
         observers as a pointer to UI observer
+        owned view as a pointer
         event target as UI reference
         event context as a pointer
         palette as UI palette
@@ -328,7 +338,6 @@ to get an instance of {UI reference:description} with state {a pointer to a valu
     set result to a new UI instance
     set result's description to description
     set result's state to @intrinsic("cast", state, a pointer)
-    set result's status to "Ready"
     initialize the address of result from description
     return result
 
@@ -392,6 +401,7 @@ to [forget UI state for] {UI reference:node} [in] {a pointer to UI instance:inst
         invalidate instance
 
 to close {a pointer to UI instance:instance}:
+    require condition (instance's owned view = (0 as a pointer)) reporting "Release the owned UI view before closing its instance"
     require condition (instance's observers = @intrinsic("construct", a pointer to UI observer)) reporting "Close the UI views before closing their instance"
     set handler to instance's handlers
     loop while handler != @intrinsic("construct", a pointer to UI handler):

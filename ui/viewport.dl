@@ -3,6 +3,10 @@ import platform.dl
 import document_layout.dl
 import resize.dl
 
+the UI window padding means: 32
+the UI window layout width in {a pointer to UI view:view} means: the maximum of 1 and (view's width - (2 * the UI window padding))
+the UI window layout height in {a pointer to UI view:view} means: the maximum of 1 and (view's height - (2 * the UI window padding))
+
 to update the UI viewport in {a pointer to UI view:view}:
     set width to view's width as a floating-point number
     set height to view's height as a floating-point number
@@ -29,8 +33,8 @@ to update the UI viewport in {a pointer to UI view:view}:
         set {inner height} to scale * view's logical height
         set view's content bounds to UI box at ((width - inner width) / 2.0) ((height - inner height) / 2.0) sized inner width inner height
     else:
-        set {available width} to the maximum of 1 and (view's width - 64)
-        set {available height} to the maximum of 1 and (view's height - 192)
+        set {available width} to the UI window layout width in view
+        set {available height} to the UI window layout height in view
         if (view's layout's bounds' width != available width) or (view's layout's bounds' height != available height):
             resize UI layout (view's layout) to available width by available height
 

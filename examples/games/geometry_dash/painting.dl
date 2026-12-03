@@ -3,7 +3,7 @@ import interface.dl
 
 to paint dash terrain {dash obstacle:obstacle} offset by {floating-point number:camera} on {UI frame:frame}:
     set left to the maximum of 0.0 and (obstacle's x - camera)
-    set right to the minimum of (the dash width) and (obstacle's x + obstacle's width - camera)
+    set right to the minimum of (the dash width) and ((obstacle's x + obstacle's width) - camera)
     if right <= left:
         return nothing
     set top to obstacle's y
@@ -19,9 +19,9 @@ to paint dash terrain {dash obstacle:obstacle} offset by {floating-point number:
     set first to (the floor of ((left + camera) / 36.0)) as an integer
     set last to (the ceiling of ((right + camera) / 36.0)) as an integer
     loop column from first to last:
-        set x to ((column as a floating-point number) * 36.0) - camera + 4.0
+        set x to (((column as a floating-point number) * 36.0) - camera) + 4.0
         if (x > left + 2.0) and (x + 28.0 < right - 2.0):
-            set bottom to the minimum of (top + height - 4.0) and 744.0
+            set bottom to the minimum of ((top + height) - 4.0) and 744.0
             set y to top + 6.0
             loop while y + 26.0 < bottom:
                 outline a dash box (UI box at x y sized 28.0 26.0) in (UI ink between fill and rim at 0.18) on frame
@@ -37,14 +37,14 @@ to paint dash spike {dash obstacle:obstacle} offset by {floating-point number:ca
     set second to @intrinsic("construct", UI point, x + (width / 2.0), y)
     set third to @intrinsic("construct", UI point, x + width, y + height)
     paint a dash triangle from first through second to third in (UI ink 243 252 255) on frame
-    set first to @intrinsic("construct", UI point, x + 4.0, y + height - 2.0)
+    set first to @intrinsic("construct", UI point, x + 4.0, (y + height) - 2.0)
     set second to @intrinsic("construct", UI point, x + (width / 2.0), y + 6.0)
-    set third to @intrinsic("construct", UI point, x + width - 4.0, y + height - 2.0)
+    set third to @intrinsic("construct", UI point, (x + width) - 4.0, (y + height) - 2.0)
     paint a dash triangle from first through second to third in (UI ink 8 15 42) on frame
 
 to paint dash impact {dash session:session} offset by {floating-point number:camera} on {UI frame:frame}:
     set elapsed to session's impact
-    set originX to session's player's x - camera + (the cube size / 2.0)
+    set originX to (session's player's x - camera) + (the cube size / 2.0)
     set originY to session's player's y + (the cube size / 2.0)
     loop index from 0 to 28:
         set angle to (index as a floating-point number) * 2.3999632297
@@ -84,8 +84,8 @@ to paint the route on {a pointer to UI canvas frame:canvas}:
             set slot to ((session's trace head - session's trace count) + index + 32) mod 32
             set trace to the item at slot in (session's traces)
             set size to 2.0 + ((index as a floating-point number) / 5.0)
-            set x to trace's x - camera + 4.0
-            set y to trace's y + the cube size - 8.0
+            set x to (trace's x - camera) + 4.0
+            set y to (trace's y + the cube size) - 8.0
             draw a rounded UI surface (UI box at x y sized size size) with radius 0.0 from (UI ink 166 255 50) to (UI ink 63 194 134) opacity (12 + index * 3) feathered by 0.0 on frame
         paint dash cube (session's player) offset by camera on frame
     paint a dash box at 0.0 0.0 sized (the dash width) by 92.0 in (UI ink 9 18 57) on frame

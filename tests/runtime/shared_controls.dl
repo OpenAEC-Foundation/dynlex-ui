@@ -1,4 +1,4 @@
-import ../../ui/native.dl
+import ../../ui/window.dl
 
 window shared controls:
     heading "A shared UI engine"
@@ -7,10 +7,9 @@ window shared controls:
         button "Create"
         button "Open"
     switch "Reduced motion"
+    style:
+        the window opens at 840 by 600 pixels
 
 set state to 0
 set instance to an instance of shared controls with state (the address of state)
-set view to a desktop view of (the address of instance) sized 840 by 600 using fonts "assets/fonts/NotoSans-Regular.ttf" and "assets/fonts/NotoSans-SemiBold.ttf"
-run the address of view
-close the address of view
-close the address of instance
+run instance

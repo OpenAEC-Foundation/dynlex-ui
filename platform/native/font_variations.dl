@@ -1,0 +1,49 @@
+import graphics.dl
+
+# The public FT_Var_Axis and FT_MM_Var structures.
+class:
+    patterns:
+        native UI OpenType axis
+    members:
+        name as a pointer
+        low as a C long integer
+        initial as a C long integer
+        high as a C long integer
+        tag as a C long integer
+        string id as a 32 bit unsigned integer
+
+class:
+    patterns:
+        native UI OpenType variations
+    members:
+        axis count as a 32 bit unsigned integer
+        design count as a 32 bit unsigned integer
+        named count as a 32 bit unsigned integer
+        axes as a pointer to native UI OpenType axis
+        styles as a pointer
+
+to set native UI variable font {a pointer:handle} weighing {integer:weight} in {a pointer:library}:
+    set metadata to handle as a pointer to FT face
+    # FT_FACE_FLAG_MULTIPLE_MASTERS.
+    if (metadata's face flags bitwise and 256) = 0:
+        return nothing
+    set descriptor to 0 as a pointer to native UI OpenType variations
+    set status to @intrinsic("call", "freetype", "FT_Get_MM_Var", an integer, handle, the address of descriptor)
+    require condition (status = 0) reporting "Reading the system font variation axes failed"
+    set count to descriptor's axis count
+    set coordinates to @intrinsic("call", "libc", "calloc", a pointer to a C long integer, count as a word sized unsigned integer, the size of a C long integer)
+    require condition (coordinates != (0 as a pointer to a C long integer)) reporting "Allocating the system font variation coordinates failed"
+    set status to @intrinsic("call", "freetype", "FT_Get_Var_Design_Coordinates", an integer, handle, count, coordinates)
+    require condition (status = 0) reporting "Reading the system font variation coordinates failed"
+    loop index from 0 to count:
+        set axis to descriptor's axes + index
+        # The OpenType wght tag and FreeType 16.16 design coordinate.
+        if axis's tag = 2003265652:
+            set requested to (weight as a C long integer) * 65536
+            set applied to the maximum of (axis's low) and (the minimum of (axis's high) and requested)
+            store applied into coordinates at index
+            set status to @intrinsic("call", "freetype", "FT_Set_Var_Design_Coordinates", an integer, handle, count, coordinates)
+            require condition (status = 0) reporting "Setting the system font weight failed"
+    deallocate coordinates
+    set status to @intrinsic("call", "freetype", "FT_Done_MM_Var", an integer, library, descriptor)
+    require condition (status = 0) reporting "Releasing the system font variation axes failed"

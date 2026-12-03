@@ -9,7 +9,8 @@ to prepare UI paragraph {a pointer to UI layout:layout} in {a pointer to UI view
         set appearance's foreground to layout's appearance's foreground
         set appearance's background to layout's appearance's background
         set appearance's font size to layout's appearance's font size
-        set appearance's font path to layout's appearance's font path
+        set appearance's font name to layout's appearance's font name
+        set appearance's named font to layout's appearance's named font
         set appearance's bold to layout's appearance's bold
         set appearance's line spacing to layout's appearance's line spacing
         apply UI appearance (child's node's appearance) for (view's width as a floating-point number) using (view's instance's palette) to (the address of appearance)

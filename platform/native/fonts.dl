@@ -1,21 +1,73 @@
 import graphics.dl
 
-to get a native UI [font] in {a pointer to UI view:view} from {C string:path} sized {integer:size} with ascent {a pointer to a floating-point number:ascent} and descent {a pointer to a floating-point number:descent}:
+import system_fonts.dl
+import font_variations.dl
+
+local function require native UI font status {integer:code} for {C string:name} during {C string:operation}:
+    execute:
+        if code != 0:
+            set message to formatted "Loading native UI font '{name}' failed during {operation} (error {code})"
+            store (0 as a byte) into (the data of message) at (the length of message)
+            require condition false reporting (the data of message)
+
+local function open the native UI font {C string:path} with PostScript name {C string:name} in {a pointer:library}:
+    execute:
+        set handle to 0 as a pointer
+        require native UI font status @intrinsic("call", "freetype", "FT_New_Face", an integer, library, path, (-1) as a C long integer, the address of handle) for path during "enumerating FreeType faces"
+        set info to handle as a pointer to FT face
+        set count to info's face count
+        require native UI font status @intrinsic("call", "freetype", "FT_Done_Face", an integer, handle) for path during "releasing FreeType face information"
+        loop index from 0 to count:
+            require native UI font status @intrinsic("call", "freetype", "FT_New_Face", an integer, library, path, index as a C long integer, the address of handle) for path during "reading a FreeType face"
+            if (count = 1) or (@intrinsic("call", "freetype", "FT_Get_Postscript_Name", a C string, handle) = name):
+                return handle
+            set metadata to handle as a pointer to FT face
+            # FreeType encodes the number of named instances in the high bits.
+            set instances to (metadata's style flags >> 16) bitwise and 32767
+            require native UI font status @intrinsic("call", "freetype", "FT_Done_Face", an integer, handle) for path during "releasing a FreeType face"
+            loop instance from 1 to (instances + 1):
+                set encoded to ((instance << 16) + index) as a C long integer
+                require native UI font status @intrinsic("call", "freetype", "FT_New_Face", an integer, library, path, encoded, the address of handle) for path during "reading a FreeType named instance"
+                if @intrinsic("call", "freetype", "FT_Get_Postscript_Name", a C string, handle) = name:
+                    return handle
+                require native UI font status @intrinsic("call", "freetype", "FT_Done_Face", an integer, handle) for path during "releasing a FreeType named instance"
+        require condition false reporting "The Core Text font face was not found in its collection"
+        return 0 as a pointer
+
+to get a native UI [font] in {a pointer to UI view:view} from {C string:name} sized {integer:size} with ascent {a pointer to a floating-point number:ascent} and descent {a pointer to a floating-point number:descent} weighing {integer:weight}:
     set surface to the native UI surface in view
-    set loading to the result of loading a font from path at size size rasterized at scale 2 for (surface's resource)
-    require condition (loading succeeded) reporting "Loading a UI font failed"
-    set metadata to loading's typeface's face as a pointer to FT face
-    require condition (metadata's units per EM > 0) reporting "A UI typeface must have scalable font metrics"
+    set selected to a new native UI system face
+    set path to name
+    if weight != 0:
+        set selected to a native UI system face named name weighing weight sized size
+        set path to the data of (selected's location)
+    set library to 0 as a pointer
+    set handle to 0 as a pointer
+    require native UI font status @intrinsic("call", "freetype", "FT_Init_FreeType", an integer, the address of library) for name during "FT_Init_FreeType"
+    if selected's data != (0 as a pointer):
+        require native UI font status @intrinsic("call", "freetype", "FT_New_Memory_Face", an integer, library, selected's data, selected's length, selected's index, the address of handle) for name during "FT_New_Memory_Face"
+    else if selected's postscript's length > 0:
+        set handle to open the native UI font path with PostScript name (the data of (selected's postscript)) in library
+    else:
+        require native UI font status @intrinsic("call", "freetype", "FT_New_Face", an integer, library, path, selected's index, the address of handle) for path during "FT_New_Face"
+    if selected's variation weight > 0:
+        set native UI variable font handle weighing (selected's variation weight) in library
+    require native UI font status @intrinsic("call", "freetype", "FT_Set_Pixel_Sizes", an integer, handle, 0, (size * 2)) for name during "FT_Set_Pixel_Sizes"
+    set metadata to handle as a pointer to FT face
+    require condition (metadata's units per EM > 0) reporting "The native UI font must have scalable font metrics"
     set scale to (size as a floating-point number) / metadata's units per EM
     set the value at ascent to metadata's ascender * scale
     set the value at descent to -metadata's descender * scale
-    set face to @intrinsic("construct", native UI face, loading's typeface)
-    return (storage for one slot initialized with face) as a pointer
+    set typeface to @intrinsic("construct", a font, library, handle, (a new font cache for (surface's resource)), 2.0)
+    set instance to @intrinsic("construct", native UI face, typeface, selected's data)
+    return (storage for one slot initialized with instance) as a pointer
 
 to release native UI font {a pointer:resource}:
     set face to resource as a pointer to native UI face
     set result to the result of releasing (the address of (face's typeface))
     require condition (result succeeded) reporting "Releasing a UI font failed"
+    if face's data != (0 as a pointer):
+        deallocate face's data
     deallocate face
 
 to get the native UI width of {a pointer:resource} containing {C string:text} counting {integer:count}:

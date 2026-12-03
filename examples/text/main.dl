@@ -1,4 +1,5 @@
-import ../../ui/native.dl
-import program.dl
+import ../../ui/window.dl
+import interface.dl
 
-open the writing room using the native UI driver
+set instance to an instance of writing room
+run instance

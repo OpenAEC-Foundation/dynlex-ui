@@ -6,9 +6,9 @@ to paint a dash box at {floating-point number:x} {floating-point number:y} sized
 
 to outline a dash box {UI bounds:box} in {UI paint:ink} on {UI frame:frame}:
     paint a dash box at (box's x) (box's y) sized (box's width) by 2.0 in ink on frame
-    paint a dash box at (box's x) (box's y + box's height - 2.0) sized (box's width) by 2.0 in ink on frame
+    paint a dash box at (box's x) ((box's y + box's height) - 2.0) sized (box's width) by 2.0 in ink on frame
     paint a dash box at (box's x) (box's y) sized 2.0 by (box's height) in ink on frame
-    paint a dash box at (box's x + box's width - 2.0) (box's y) sized 2.0 by (box's height) in ink on frame
+    paint a dash box at ((box's x + box's width) - 2.0) (box's y) sized 2.0 by (box's height) in ink on frame
 
 to paint a dash triangle from {UI point:first} through {UI point:second} to {UI point:third} in {UI paint:ink} on {UI frame:frame}:
     set color to the linear UI ink of ink on frame
@@ -22,7 +22,7 @@ to get dash point {floating-point number:x} {floating-point number:y} about {flo
     set radians to angle * 0.017453292519943295
     set cosine to the cosine of radians
     set sine to the sine of radians
-    return @intrinsic("construct", UI point, cx + (x * cosine) - (y * sine), cy + (x * sine) + (y * cosine))
+    return @intrinsic("construct", UI point, (cx + (x * cosine)) - (y * sine), cy + (x * sine) + (y * cosine))
 
 to paint dash face {UI bounds:box} about {floating-point number:x} {floating-point number:y} rotated {floating-point number:angle} in {UI paint:ink} on {UI frame:frame}:
     set first to dash point (box's x) (box's y) about x y rotated angle
@@ -33,7 +33,7 @@ to paint dash face {UI bounds:box} about {floating-point number:x} {floating-poi
     paint a dash triangle from first through third to fourth in ink on frame
 
 to paint dash cube {cube state:body} offset by {floating-point number:camera} on {UI frame:frame}:
-    set x to body's x - camera + (the cube size / 2.0)
+    set x to (body's x - camera) + (the cube size / 2.0)
     set y to body's y + (the cube size / 2.0)
     set angle to body's rotation
     draw a UI disc at (@intrinsic("construct", UI point, x, y)) with radius 27.0 from (UI ink 172 255 51) to (UI ink 48 151 100) opacity 28 on frame
@@ -54,10 +54,10 @@ to paint the dash background for {dash session:session} offset by {floating-poin
     draw a rounded UI surface (UI box at 0.0 0.0 sized (the dash width) (the dash height)) with radius 0.0 from top to bottom opacity 255 feathered by 0.0 on frame
     set drift to (camera * 0.18) mod 192.0
     loop column from 0 to 8:
-        set left to ((column as a floating-point number) * 192.0) - drift - 60.0
+        set left to (((column as a floating-point number) * 192.0) - drift) - 60.0
         set height to 132.0 + (((column * 79) mod 5) as a floating-point number) * 34.0
         paint a dash box at left (the dash floor - height) sized 112.0 by height in (UI ink between top and bottom at 0.43) on frame
-        outline a dash box (UI box at (left + 12.0) (the dash floor - height + 12.0) sized 88.0 (height - 24.0)) in (UI ink between top and bottom at 0.65) on frame
+        outline a dash box (UI box at (left + 12.0) ((the dash floor - height) + 12.0) sized 88.0 (height - 24.0)) in (UI ink between top and bottom at 0.65) on frame
     set drift to (camera * 0.35) mod 64.0
     set grid to UI ink between bottom and (UI ink 126 206 239) at (0.08 + pulse * 0.035)
     loop column from 0 to 22:

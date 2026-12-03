@@ -1,4 +1,14 @@
-import ../../ui/native.dl
+import ../../ui/window.dl
 import application.dl
 
-open Snake Studio using the native UI driver
+to clear the snake session in {a pointer to UI view:view}:
+    set match to the snake match in (view's instance)
+    close match
+    destroy the value at match
+    deallocate match
+
+set match to storage for one slot initialized with (a new snake session)
+arrange the opening trail in match
+set instance to an instance of snake studio with state match
+connect the snake callbacks in (the window view of instance)
+run instance with cleanup (the function named "clear the snake session in $")

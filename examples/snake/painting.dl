@@ -60,7 +60,7 @@ to paint snake for {a pointer to UI instance:instance} on {a pointer to UI canva
     set food to the painted position of (a snake position at (match's food's column as a floating-point number) and (match's food's row as a floating-point number)) in box
     set pulse to 0.0
     if match's reduced motion = false:
-        set pulse to (the sine of (canvas's seconds * 3.0)) * 1.5
+        set pulse to (the sine of (match's elapsed * 3.0)) * 1.5
     if match's phase != the completed screen:
         set halo to UI box at (food's x - 10.0) (food's y - 10.0) sized 20 20
         draw a rounded UI surface halo with radius 10.0 from (UI ink 255 146 92) to (UI ink 249 105 80) opacity 28 feathered by (10.0 + pulse) on frame

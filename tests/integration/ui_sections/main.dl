@@ -10,10 +10,11 @@ click the "New Project" button in the address of first
 click the "New Project" button in the address of second
 print line firstState's count
 print line secondState's count
-print line first's status
-print line second's status
+set activity to the control labeled "Project activity" in (the address of first)
+print line (the UI value for activity in (the address of first))'s text
+print line (the UI value for activity in (the address of second))'s text
 click the "Draw" button in the address of first
-print line first's status
+print line (the UI value for activity in (the address of first))'s text
 close the address of first
 close the address of second
 

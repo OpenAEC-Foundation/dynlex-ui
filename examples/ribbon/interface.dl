@@ -1,5 +1,6 @@
 import ../../ui/ribbon.dl
 import ../../ui/resizing.dl
+import workspace.dl
 
 window ribbon studio:
     canvas "Editor" at 0 0 sized 1280 by 800
@@ -314,6 +315,7 @@ window ribbon studio:
                     menu item "Fit to window"
                 large tool "Fit to window" with icon "layout"
     style:
+        the window opens at 1280 by 800 pixels
         the interface uses an "office" theme
         the interface adapts from 1280 by 800 pixels
         the window is at least 960 by 600 pixels
@@ -326,4 +328,6 @@ window ribbon studio:
         pin "Normal view" to the bottom right
         pin "Slide sorter" to the bottom right
     code:
+        when painting the "Editor" canvas:
+            paint the ribbon workspace on this canvas
         set the value of "Main ribbon" in this window to 1

@@ -1,4 +1,14 @@
-import ../../examples/sections/project.dl
+import ../../ui/window.dl
+import ../../examples/sections/project_description.dl
 
-print line state's count
-print line instance's status
+to report the project outcome in {a pointer to UI view:view}:
+    set instance to view's instance
+    set model to instance's state as a pointer to project state
+    print line model's count
+    print line (the UI value for (the control labeled "Project activity" in instance) in instance)'s text
+    destroy the value at model
+    deallocate model
+
+set state to storage for one slot initialized with (a new project state)
+set instance to an instance of project window with state state
+run instance with cleanup (the function named "report the project outcome in $")

@@ -47,10 +47,9 @@ to advance the spatial frame in {a pointer to UI view:view}:
 
 to explore {a pointer to spatial session:session} named {C string:name} in {UI reference:description}:
     set interface to an instance of description with state session
-    set view to a desktop view of (the address of interface) sized 1280 by 780 using fonts "assets/fonts/NotoSans-Regular.ttf" and "assets/fonts/NotoSans-SemiBold.ttf"
+    set view to the desktop view of interface
     set the text of "Scene name" in (the address of interface) to name
-    watch UI input in (the address of view) using (the function named "read spatial input from $")
-    update UI frames in (the address of view) using (the function named "advance the spatial frame in $")
-    run the address of view
-    close the address of view
-    close the address of interface
+    watch UI input in view using (the function named "read spatial input from $")
+    update UI frames in view using (the function named "advance the spatial frame in $")
+    run desktop window interface
+    close desktop window interface

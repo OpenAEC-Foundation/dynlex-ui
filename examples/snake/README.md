@@ -8,15 +8,12 @@ python3 scripts/build.py snake --dynlex ../dynlex --target native
 ```
 
 For the browser, run `python3 scripts/build.py snake --dynlex ../dynlex` and serve
-`dist/snake` over localhost or HTTPS. Both platforms run the same `application.dl`;
-input and finite frame scheduling belong to the shared UI framework.
+`dist/snake` over localhost or HTTPS. Both platforms run the same `main.dl`.
+Input and frame scheduling belong to the shared UI framework.
 
-The native interface uses the project's Vulkan, GLFW and FreeType dependencies.
-Noto Sans regular and semibold are bundled in `assets/fonts`, under
-`LICENSE-NotoFonts`. UI fonts are rasterized at twice their logical resolution,
-and text and shapes retain fractional positions. Font atlases are prepared before
-interaction, and each text run uses one graphics draw. Keep this checkout as the working directory
-when launching the game so its font paths resolve.
+The native interface uses Vulkan, GLFW and FreeType. Linux also uses Fontconfig.
+The system UI font is rasterized at twice its logical resolution. Text and shapes
+retain fractional positions, and each text run uses one graphics draw.
 
 Use the arrow keys or WASD to steer. Brief taps are retained until the next input read.
 Space or P pauses and resumes; Escape pauses,

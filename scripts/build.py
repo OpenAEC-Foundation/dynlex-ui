@@ -24,7 +24,7 @@ def main():
     if not compiler.is_file():
         parser.error(f"Build the compiler first: {compiler}")
     name = args.example or args.entry.stem
-    source = args.entry.resolve() if args.entry else project / "examples" / args.example / ("main.dl" if args.target == "native" else "browser.dl")
+    source = args.entry.resolve() if args.entry else project / "examples" / args.example / "main.dl"
     if not source.is_file():
         parser.error(f"The application source does not exist: {source}")
     if args.target == "native":
@@ -52,11 +52,7 @@ def main():
     supplied = dynlex / "src/web/ide/public/compiler"
     for path in sorted({supplied / "runtimeImports.js", *supplied.glob("runtime*.js")}):
         shutil.copy2(path, runtime / path.name)
-    shutil.copytree(project / "assets/fonts", output / "assets/fonts", dirs_exist_ok=True)
-    fonts = [{"path": path.relative_to(output).as_posix(), "weight": 400,
-              "source": path.with_suffix(".woff2").relative_to(output).as_posix()}
-             for path in sorted((output / "assets/fonts").glob("*.ttf"))]
-    (output / "application.json").write_text(json.dumps({"module": "application.wasm", "fonts": fonts}, indent=2) + "\n")
+    (output / "application.json").write_text(json.dumps({"module": "application.wasm"}, indent=2) + "\n")
     print(f"Built {output}; serve it with python3 -m http.server --directory {output}")
 
 
