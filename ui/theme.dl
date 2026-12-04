@@ -45,7 +45,9 @@ to get the UI theme for {UI reference:description}:
         set result's cell height to rule's rows
     set rule to the element of kind 9 labeled "" in description
     if rule != @intrinsic("construct", UI reference):
-        require condition ((rule's border >= 0) and (rule's border < 20)) reporting "UI button borders must fit inside the button"
         set result's button ink to the UI ink named (rule's color)
+    set rule to the element of kind (the UI button border style kind) labeled "" in description
+    if rule != @intrinsic("construct", UI reference):
+        require condition ((rule's border >= 0) and (rule's border < 20)) reporting "UI button borders must fit inside the button"
         set result's border to rule's border
     return result

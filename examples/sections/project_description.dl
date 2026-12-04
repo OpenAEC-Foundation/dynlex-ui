@@ -4,9 +4,6 @@ local function blue:
     replacement: "blue"
 local function light blue:
     replacement: "light blue"
-local function green:
-    replacement: "green"
-
 class:
     patterns:
         project state
@@ -20,16 +17,19 @@ window project window:
     toolbar:
         button "New Project"
         button "Draw"
-    2 x 4 table:
+    table:
         blue row:
             "name"
             col "amount"
+        row:
+            "example project"
+            "3"
     (label "Project activity") with initial text ""
     style:
         the window opens at 840 by 600 pixels
         tables are light blue
         table cells are 220 x 48 pixels
-        buttons are green and have a 2 pixels border
+        buttons are green
     code:
         when the "New Project" button is clicked:
             increment this project's state's count

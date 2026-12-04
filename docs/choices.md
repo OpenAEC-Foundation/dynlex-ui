@@ -4,11 +4,15 @@ Choice fields can declare constant options or receive an owning option model in
 their instance. The same popup handles scrolling, keyboard navigation, disabled
 rows, pointer release and selection for both.
 
+Omit `choosing` to select the first declared choice. An empty field starts
+unselected. Use `choosing "Fast"` to select a specific declared choice and
+`using appearance` to supply a custom style.
+
 ```dynlex
 import ui/document_declarations.dl
 
 document example:
-    choice field "Worker" choosing "":
+    choice field "Worker":
 
 set instance to an instance of example
 set options to a sequence copying [

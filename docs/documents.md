@@ -19,7 +19,7 @@ appearance editor appearance:
 
 document workspace using page appearance:
     paragraph "Title" containing "Working ideas" using no UI appearance
-    tab group "Files" using page appearance:
+    tab group "Files":
         tab "main.dl":
             text surface "Main source" containing "print line 42" using editor appearance
         tab "notes":
@@ -48,6 +48,7 @@ that must run independently of surface visibility.
 Tab selection is zero-based. Mouse, arrow keys, Home and End use the same
 selection state. In a document, Tab enters the selected header and then its
 active panel; inactive panels retain their editor values and undo history.
+Regions and tab groups use their ordinary appearance when `using` is omitted.
 `the active UI editor within group in instance` resolves the selected editor
 without coupling a controller to the number or names of its tabs.
 
@@ -107,12 +108,14 @@ when the appearance contains only literal inks.
 content, including empty content. Editors use that same distinction. Links store
 their destinations separately from content and visual variants.
 
-Ranges declare their limits, step and initial value as immutable data:
+Ranges declare their minimum, maximum, and step. They start at the minimum by
+default. Add `initially 50.0` to choose another value and `using appearance` to
+apply a custom appearance.
 
 ```dynlex
 document preview:
-    range field "Frame" from 0.0 through 100.0 stepping 0.5 initially 50.0 using no UI appearance
-    paragraph "Frame preview" containing "50" using no UI appearance
+    range field "Frame" from 0.0 through 100.0 stepping 0.5
+    paragraph "Frame preview" containing "0" using no UI appearance
     code:
         when the "Frame" control changes:
             set the text of "Frame preview" in this window to (the string form of (the range value of "Frame" in this window))
@@ -393,8 +396,10 @@ from receiving hover or pointer actions. Text popovers supply this layout; their
 owner assigns it to the overlay. Completion menus use the same hit path and keep
 their captions outside document text selection.
 
-Plain multiline input uses `text area "Query" containing "first\nsecond" using appearance`
-(or `read only text area ...`). It shares selection, input methods, wrapping, scrolling
+`text field "Name"` and `text area "Query"` start empty. Add
+`containing "first\nsecond"` to prefill a text area or `using appearance` to style
+it. Both clauses also work with `read only text area`. Plain multiline input shares
+selection, input methods, wrapping, scrolling
 and undo with source editors, while source workspace discovery registers only
 `editor` controls for language analysis. A plain text area is suitable for multiline
 search and replace queries without creating a second language document. Named

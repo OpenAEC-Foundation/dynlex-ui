@@ -32,6 +32,7 @@ class:
         available width as a floating-point number
         canvas width as a floating-point number
         canvas height as a floating-point number
+        table columns as an integer
         horizontal pin as an integer
         vertical pin as an integer
         scroll position as a floating-point number

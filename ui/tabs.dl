@@ -15,6 +15,13 @@ section tab group {C string:name} using {UI appearance reference:appearance}:
     value:
         (a UI container of kind 48 containing (the body's children) named name) wearing appearance
 
+section tab group {C string:name}:
+    result: UI reference
+    body:
+        children: many UI reference
+    value:
+        a UI container of kind 48 containing (the body's children) named name
+
 to get the selected tab of {UI reference:group} in {a pointer to UI instance:instance}:
     require condition (((group's kind = 28) or (group's kind = 48)) and (group's count > 0)) reporting "A tab group requires at least one tab"
     return the selected UI child of group in instance

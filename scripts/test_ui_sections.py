@@ -54,6 +54,8 @@ def drive(project, executable, snapshot):
         try:
             if x.XGetPixel(image, 50, 160) & 0xFFFFFF != 0x395DBE:
                 raise RuntimeError("The declarative blue table row was not rendered")
+            if x.XGetPixel(image, 350, 208) & 0xFFFFFF != 0xEDF3FF:
+                raise RuntimeError("The default table row did not use the table color")
             if snapshot:
                 save_png(image, snapshot)
         finally:

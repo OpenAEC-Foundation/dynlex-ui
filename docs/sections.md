@@ -26,16 +26,19 @@ window project window:
     toolbar:
         button "New Project"
         button "Draw"
-    2 x 4 table:
+    table:
         blue row:
             "name"
             col "amount"
+        row:
+            "example project"
+            "3"
     (label "Project activity") with initial text ""
     style:
         the window opens at 840 by 600 pixels
         tables are light blue
         table cells are 220 x 48 pixels
-        buttons are green and have a 2 pixels border
+        buttons are green
     code:
         when the "New Project" button is clicked:
             increment this project's state's count
@@ -44,10 +47,15 @@ window project window:
             set the text of "Project activity" in this window to "Draw selected"
 ```
 
-The color words above are file-local aliases for strings. Quoted colors work too:
-`"blue" row:`. Named colors include blue, light blue, green, white, black, orange,
-purple, and gold.
-Empty rows and cells come from the table dimensions.
+`table:` takes its row count from the declared rows and its column count from
+the widest row. It needs at least one cell. Use `2 x 4 table:` to reserve two
+columns and four rows, including blank cells. `row:` uses the ordinary table
+style. Use `"blue" row:` to color a row. The example uses file-local aliases
+for `blue` and `light blue`.
+
+`buttons are green` changes the button color. Use `buttons are "purple"` for
+another named color. Set `buttons have a 2 pixels border` independently, or use
+`buttons are "green" and have a 2 pixels border` to set both together.
 
 `project window` names the descriptor data. `examples/sections/project.dl` imports
 `ui/window.dl`, creates application state, and runs an instance of that descriptor.

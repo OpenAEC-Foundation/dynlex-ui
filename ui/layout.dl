@@ -5,7 +5,7 @@ import text_lines.dl
 import range_geometry.dl
 
 to get a UI layout for {UI reference:node} inside {UI reference:parent} with [width] {integer:available} using {UI theme:theme} with palette {UI palette:palette}:
-    if (((node's kind >= 6) and (node's kind <= 10)) or ((node's kind = 25) or (node's kind = 26))) or ((node's kind = 36) or (node's kind = 37)):
+    if ((the UI element node is a style or code directive) or ((node's kind = 25) or (node's kind = 26))) or ((node's kind = 36) or (node's kind = 37)):
         return @intrinsic("construct", a pointer to UI layout)
     set record to a new UI layout
     set record's node to node
@@ -36,8 +36,10 @@ to get a UI layout for {UI reference:node} inside {UI reference:parent} with [wi
         set result's bounds' height to height as a floating-point number
         return result
     if node's kind = 3:
-        require condition (((node's columns > 0) and (node's rows > 0)) and (node's count <= node's rows)) reporting "Invalid UI table dimensions"
-        set result's bounds' width to (node's columns * theme's cell width) as a floating-point number
+        set columns to the UI column count of node
+        require condition (((columns > 0) and (node's rows > 0)) and (node's count <= node's rows)) reporting "Invalid UI table dimensions"
+        set result's table columns to columns
+        set result's bounds' width to (columns * theme's cell width) as a floating-point number
         set result's bounds' height to (node's rows * theme's cell height) as a floating-point number
         return result
     if ((node's kind = 20) or (node's kind = 16)) or (node's kind = 38):

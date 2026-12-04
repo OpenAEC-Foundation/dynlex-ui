@@ -17,7 +17,7 @@ to get a document UI layout for {UI reference:node} inside {UI reference:parent}
         set element to the UI child at index in node
         if node's kind = 48:
             require condition (element's kind = 29) reporting "A tab group contains tab sections"
-        if ((element's kind < 6) or (element's kind > 10)) and ((element's kind != 25) and (element's kind != 26)):
+        if ((the UI element element is a style or code directive) = false) and ((element's kind != 25) and (element's kind != 26)):
             set child to a document UI layout for element inside node
             if last = @intrinsic("construct", a pointer to UI layout):
                 set result's first to child

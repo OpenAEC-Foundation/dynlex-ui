@@ -72,12 +72,39 @@ section toolbar:
     value:
         UI node 1 with "" colored "" sized 0 by 0 bordered 0 containing the body's children acting no UI action
 
+a UI table sized {integer:columns} by {integer:rows} containing {an array:children} styled {C string:variant} means: UI node 3 with "" colored "" sized columns by rows bordered 0 containing children acting no UI action at 0 0 measuring 0 by 0 styled variant
+
+to get the UI column count of {UI reference:table}:
+    if table's variant != "inferred columns":
+        return table's columns
+    set columns to 0
+    set index to 0
+    loop while index < table's count:
+        set entry to the UI child at index in table
+        set columns to the maximum of columns and (entry's count)
+        increment index
+    return columns
+
+section table:
+    result: UI reference
+    body:
+        children: many UI reference
+    value:
+        a UI table sized 0 by (the length of (the body's children)) containing (the body's children) styled "inferred columns"
+
 section {integer:columns} x {integer:rows} table:
     result: UI reference
     body:
         children: many UI reference
     value:
-        UI node 3 with "" colored "" sized columns by rows bordered 0 containing the body's children acting no UI action
+        a UI table sized columns by rows containing (the body's children) styled ""
+
+section row:
+    result: UI reference
+    body:
+        children: many UI reference
+    value:
+        a UI container of kind 4 containing (the body's children)
 
 section {C string:color} row:
     result: UI reference
@@ -96,6 +123,7 @@ section style:
 the UI window size kind means: 52
 the UI regular font kind means: 53
 the UI bold font kind means: 54
+the UI button border style kind means: 55
 the window opens at {integer:width} by {integer:height} pixels means: UI node (the UI window size kind) with "" colored "" sized 0 by 0 bordered 0 containing no UI children acting no UI action at 0 0 measuring width by height styled ""
 the regular font file is {C string:path} means: UI node (the UI regular font kind) with path colored "" sized 0 by 0 bordered 0 containing no UI children acting no UI action
 the bold font file is {C string:path} means: UI node (the UI bold font kind) with path colored "" sized 0 by 0 bordered 0 containing no UI children acting no UI action
@@ -105,7 +133,12 @@ the bold font is {C string:name} means: UI node (the UI bold font kind) with nam
 
 tables are {C string:color} means: UI node 7 with "" colored color sized 0 by 0 bordered 0 containing no UI children acting no UI action
 table cells are {integer:width} x {integer:height} pixels means: UI node 8 with "" colored "" sized width by height bordered 0 containing no UI children acting no UI action
-buttons are {C string:color} and have a {integer:width} [pixel|pixels] border means: UI node 9 with "" colored color sized 0 by 0 bordered width containing no UI children acting no UI action
+buttons are {C string:color} means: UI node 9 with "" colored color sized 0 by 0 bordered 0 containing no UI children acting no UI action
+buttons are green means: buttons are "green"
+buttons have a {integer:width} [pixel|pixels] border means: UI node (the UI button border style kind) with "" colored "" sized 0 by 0 bordered width containing no UI children acting no UI action
+buttons are {C string:color} and have a {integer:width} [pixel|pixels] border means: a UI container of kind 6 containing @intrinsic("construct", UI reference array of 2 items, (buttons are color), (buttons have a width pixels border))
+
+the UI element {UI reference:node} is a style or code directive means: ((node's kind >= 6) and (node's kind <= 10)) or (node's kind = the UI button border style kind)
 
 class:
     patterns:
@@ -453,4 +486,4 @@ to get the UI cell width in {UI reference:root}:
     return rule's columns
 
 to get the width of {UI selection:row}:
-    return (the table of row's root)'s element's columns * (the UI cell width in (row's root))
+    return (the UI column count of ((the table of row's root)'s element)) * (the UI cell width in (row's root))

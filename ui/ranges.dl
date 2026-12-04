@@ -12,7 +12,10 @@ class:
         step as a floating-point number
         initial as a floating-point number
 
-range field {C string:name} from {floating-point number:minimum} through {floating-point number:maximum} stepping {floating-point number:step} initially {floating-point number:initial} using {UI appearance reference:appearance} means: (((a UI text component (the UI range kind) labeled name styled "") with configuration @intrinsic("cast", (a static reference to @intrinsic("construct", UI range specification, minimum, maximum, step, initial)), a pointer)) wearing appearance)
+range field {C string:name} from {floating-point number:minimum} through {floating-point number:maximum} stepping {floating-point number:step} initially {floating-point number:initial} means: (a UI text component (the UI range kind) labeled name styled "") with configuration @intrinsic("cast", (a static reference to @intrinsic("construct", UI range specification, minimum, maximum, step, initial)), a pointer)
+range field {C string:name} from {floating-point number:minimum} through {floating-point number:maximum} stepping {floating-point number:step} means: range field name from minimum through maximum stepping step initially minimum
+range field {C string:name} from {floating-point number:minimum} through {floating-point number:maximum} stepping {floating-point number:step} initially {floating-point number:initial} using {UI appearance reference:appearance} means: (range field name from minimum through maximum stepping step initially initial) wearing appearance
+range field {C string:name} from {floating-point number:minimum} through {floating-point number:maximum} stepping {floating-point number:step} using {UI appearance reference:appearance} means: (range field name from minimum through maximum stepping step) wearing appearance
 
 to get the UI range specification of {UI reference:node}:
     require condition (node's kind = the UI range kind) reporting "The UI control is not a range"

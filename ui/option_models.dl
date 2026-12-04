@@ -1,6 +1,31 @@
 # Static descriptions and application-supplied choices share selection behavior.
 import declarations.dl
 
+class:
+    patterns:
+        UI choice selection
+    members:
+        label as a C string
+
+{UI reference:node} with explicit UI choice {C string:label} means: node with configuration @intrinsic("cast", (a static reference to @intrinsic("construct", UI choice selection, label)), a pointer)
+
+to initialize UI choice {UI reference:node} into {a pointer to UI value:value}:
+    set index to 0
+    loop while index < node's count:
+        require condition ((the UI child at index in node)'s kind = 35) reporting "Choice fields contain choices"
+        increment index
+    set chosen to node's configuration as a pointer to UI choice selection
+    set value's text to ""
+    set value's number to -1
+    if node's count = 0:
+        if chosen != (0 as a pointer to UI choice selection):
+            require condition (chosen's label = "") reporting "An empty choice field cannot have an initial selection"
+        return nothing
+    set index to 0
+    if chosen != (0 as a pointer to UI choice selection):
+        set index to the position of UI option (chosen's label) in node using value
+    select UI option index from node into value
+
 to get [the UI option count for] {UI reference:node} [using] {a pointer to UI value:value}:
     if value's options supplied:
         return the length of (value's options)

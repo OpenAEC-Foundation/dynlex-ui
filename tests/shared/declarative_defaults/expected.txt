@@ -1,0 +1,1 @@
+Declarative UI defaults compose with explicit values and styling.

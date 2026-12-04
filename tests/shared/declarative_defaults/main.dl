@@ -1,0 +1,116 @@
+import ../../../testing/driver.dl
+
+appearance inset controls:
+    padding is 14
+
+document form defaults:
+    region "Ordinary region":
+        text field "Empty field"
+        text field "Styled empty field" using inset controls
+        text area "Empty area"
+        text area "Styled empty area" using inset controls
+        text area "Prefilled area" containing "Line one\nLine two"
+        text field "Prefilled field" containing "Published" using inset controls
+        read only text field "Read-only field"
+        read only text area "Read-only area" using inset controls
+    region "Styled region" using inset controls:
+        tab group "Ordinary tabs":
+            tab "First":
+                choice field "First choice":
+                    choice "Slow"
+                    choice "Fast"
+                choice field "Empty choice":
+                choice field "Styled choice" using inset controls:
+                    choice "One"
+                choice field "Explicit choice" choosing "Fast" using inset controls:
+                    choice "Slow"
+                    choice "Fast"
+                choice field "Explicitly unselected" choosing "":
+                range field "Minimum range" from -2.0 through 3.0 stepping 0.25
+                range field "Styled minimum" from 2.0 through 4.0 stepping 0.5 using inset controls
+                range field "Explicit amount" from 2.0 through 4.0 stepping 0.5 initially 3.5
+                range field "Styled amount" from 2.0 through 4.0 stepping 0.5 initially 3.0 using inset controls
+            tab "Second":
+                text field "Hidden field"
+        tab group "Styled tabs" using inset controls:
+            tab "Only tab":
+                text area "Authored" containing "notes" using inset controls
+
+window inferred grid:
+    table:
+        row:
+            "one"
+        "blue" row:
+            "two"
+            col "three"
+    style:
+        buttons are green
+
+window explicit grid:
+    3 x 4 table:
+        row:
+            col "Reserved"
+    style:
+        buttons have a 0 pixels border
+        buttons are "green"
+
+window bordered buttons:
+    style:
+        buttons have a 3 pixels border
+
+window combined buttons:
+    style:
+        buttons are "green" and have a 2 pixels border
+
+set instance to an instance of form defaults
+set form to the address of instance
+require condition ((the UI value for (the control labeled "Empty field" in form) in form)'s text is empty) reporting "A default text field must start empty"
+require condition ((the UI value for (the control labeled "Styled empty field" in form) in form)'s text is empty) reporting "An appearance must not prefill a text field"
+require condition ((the UI value for (the control labeled "Empty area" in form) in form)'s text is empty) reporting "A default text area must start empty"
+require condition ((the UI value for (the control labeled "Styled empty area" in form) in form)'s text is empty) reporting "An appearance must not prefill a text area"
+require condition ((the UI value for (the control labeled "Prefilled field" in form) in form)'s text = "Published") reporting "The text field lost its prefill"
+require condition ((the UI value for (the control labeled "Prefilled area" in form) in form)'s text = "Line one\nLine two") reporting "The text area lost its multiline prefill"
+require condition ((the UI value for (the control labeled "Read-only field" in form) in form)'s read only) reporting "The empty read-only field became editable"
+require condition ((the UI value for (the control labeled "Read-only area" in form) in form)'s read only) reporting "The empty read-only area became editable"
+require condition ((the control labeled "Ordinary region" in form)'s appearance's count = 0) reporting "A default region acquired a custom appearance"
+require condition ((the control labeled "Ordinary tabs" in form)'s appearance's count = 0) reporting "Default tabs acquired a custom appearance"
+require condition ((the selected tab of (the control labeled "Ordinary tabs" in form) in form)'s text = "First") reporting "Default tabs lost their first selection"
+require condition ((the value of "First choice" in form) = 0) reporting "A choice must select its first declared option by default"
+require condition ((the selected choice of "First choice" in form) = "Slow") reporting "The default choice must expose its initial option"
+require condition ((the value of "Empty choice" in form) = -1) reporting "An empty choice must start unselected"
+require condition ((the selected choice of "Empty choice" in form) = "") reporting "An empty choice must expose no identity"
+require condition ((the value of "Explicit choice" in form) = 1) reporting "Explicit selection must override the default choice"
+require condition ((the value of "Explicitly unselected" in form) = -1) reporting "An explicitly empty field must still start unselected"
+require condition ((the range value of "Minimum range" in form) = -2.0) reporting "A default range must start at its minimum"
+require condition ((the range value of "Styled minimum" in form) = 2.0) reporting "An appearance must not change the default amount"
+require condition ((the range value of "Explicit amount" in form) = 3.5) reporting "The initial amount must work without an appearance"
+require condition ((the range value of "Styled amount" in form) = 3.0) reporting "A styled range lost its explicit amount"
+
+set view to a UI view of form sized 600 by 900 using font "regular" with the test UI driver
+require condition ((the UI layout labeled "Styled empty field" in (view's layout))'s appearance's padding = 14.0) reporting "The text field discarded its appearance"
+require condition ((the UI layout labeled "Styled empty area" in (view's layout))'s appearance's padding = 14.0) reporting "The text area discarded its appearance"
+require condition ((the UI layout labeled "Styled region" in (view's layout))'s appearance's padding = 14.0) reporting "The region discarded its appearance"
+require condition ((the UI layout labeled "Styled tabs" in (view's layout))'s appearance's padding = 14.0) reporting "The tab group discarded its appearance"
+require condition ((the UI layout labeled "Styled choice" in (view's layout))'s appearance's padding = 14.0) reporting "The choice field discarded its appearance"
+require condition ((the UI layout labeled "Styled minimum" in (view's layout))'s appearance's padding = 14.0) reporting "The range field discarded its appearance"
+
+set grid to (inferred grid's table)'s element
+require condition (((the UI column count of grid) = 2) and (grid's rows = 2)) reporting "The table must infer its widest row and number of rows"
+require condition ((the width of (the "blue" row of (inferred grid's table))) = 440) reporting "Row width must use the inferred column count"
+require condition ((the UI child at 0 in grid)'s color = "") reporting "An ordinary row must use the default color"
+require condition ((the UI child at 1 in grid)'s color = "blue") reporting "An explicitly colored row must keep its color"
+set grid to (explicit grid's table)'s element
+require condition ((grid's columns = 3) and (grid's rows = 4)) reporting "Explicit table dimensions must reserve blank cells and rows"
+
+set theme to the UI theme for inferred grid
+require condition ((theme's button ink's green = (the UI ink named "green")'s green) and (theme's border = 1)) reporting "Button color must preserve the default border"
+set theme to the UI theme for explicit grid
+require condition ((theme's button ink's green = (the UI ink named "green")'s green) and (theme's border = 0)) reporting "Color and border overrides must compose"
+set theme to the UI theme for bordered buttons
+require condition ((theme's button ink's red = 255) and (theme's border = 3)) reporting "Button border must preserve the default color"
+set theme to the UI theme for combined buttons
+require condition ((theme's button ink's green = (the UI ink named "green")'s green) and (theme's border = 2)) reporting "The combined style must set both properties"
+
+close the address of view
+close form
+print line "Declarative UI defaults compose with explicit values and styling."
