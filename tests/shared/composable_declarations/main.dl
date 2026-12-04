@@ -1,0 +1,108 @@
+import ../../../testing/driver.dl
+import ../../../ui/document_commands.dl
+import ../../../ui/scene_surfaces.dl
+
+appearance inset controls:
+    padding is 14
+
+appearance document canvas region:
+    height is 132
+    padding is 10
+
+document short commands:
+    paragraph "Default text"
+    paragraph "Named text" containing "Initial text"
+    paragraph "Rich text":
+        words "First "
+        words "second"
+    link "Website" to "https://example.test/"
+    picture "Picture" from "picture.png"
+    command button "Cancel"
+    command button "Save" titled "Save as" with icon "new-file"
+    command button "Info" with icon "search" using inset controls
+    command button "Done" using inset controls
+
+document document canvases:
+    region "Viewport" using document canvas region:
+        canvas "Responsive"
+        canvas "Overlay" at 12 13 sized 90 by 40
+    group:
+        canvas "Sized document child" sized 90 by 40
+
+window canvas arrangement:
+    panel at 10 20 sized 260 by 160:
+        label "Before"
+        canvas "Scene"
+        label "After"
+    group:
+        canvas "Sized" sized 70 by 30
+        canvas "Positioned" at 4 5 sized 90 by 20
+    panel sized 120 by 50:
+        canvas "At only" at 0 0
+    code:
+        when the "canvas arrangement" control receives Enter:
+            set the text of "Before" in this window to "Plain Enter"
+        when the "canvas arrangement" control receives key Control+Enter:
+            set the text of "After" in this window to "Modified Enter"
+
+set commands to an instance of short commands
+set commandScope to the address of commands
+require condition ((the control labeled "Default text" in commandScope)'s appearance's count = 0) reporting "A default paragraph acquired a custom appearance"
+require condition ((the control labeled "Named text" in commandScope)'s content = "Initial text") reporting "A named paragraph lost its content"
+require condition ((the control labeled "Rich text" in commandScope)'s count = 2) reporting "A default rich paragraph lost its children"
+require condition ((the control labeled "Website" in commandScope)'s destination = "https://example.test/") reporting "A link lost its destination"
+require condition ((the control labeled "Picture" in commandScope)'s destination = "picture.png") reporting "A picture lost its source"
+require condition ((the control labeled "Cancel" in commandScope)'s content = "Cancel") reporting "A command button did not default its title to its name"
+require condition ((the control labeled "Save" in commandScope)'s content = "Save as") reporting "A command button discarded its explicit title"
+require condition ((the control labeled "Info" in commandScope)'s variant = "search") reporting "A command button discarded its icon"
+require condition ((the control labeled "Done" in commandScope)'s appearance = inset controls) reporting "A command button discarded its appearance"
+
+set quick to ui option "fast"
+set labeled to ui option "fast" displaying "Fast mode"
+set unavailable to ui option "fast" enabled false
+set custom to ui option "fast" displaying "Fast mode" enabled false
+require condition (((quick's id = "fast") and (quick's label = "fast")) and quick's enabled) reporting "A short UI option lost its defaults"
+require condition ((labeled's label = "Fast mode") and labeled's enabled) reporting "A UI option lost its custom display label or default enabled state"
+require condition ((unavailable's label = "fast") and (unavailable's enabled = false)) reporting "A UI option did not apply its enabled override independently"
+require condition ((custom's label = "Fast mode") and (custom's enabled = false)) reporting "A UI option did not combine its overrides"
+set mesh to a UI box mesh
+require condition (((the length of (mesh's vertices)) = 24) and ((the length of (mesh's indices)) = 36)) reporting "A box mesh did not default to one segment on each axis"
+
+set instance to an instance of canvas arrangement
+set view to a UI view of (the address of instance) sized 640 by 480 using font "regular" with the test UI driver
+ignore update UI view (the address of view)
+set scene to the UI layout labeled "Scene" in (view's layout)
+set after to the UI layout labeled "After" in (view's layout)
+require condition ((scene's bounds' width = 212.0) and (scene's bounds' height > 0.0)) reporting "A plain canvas did not obtain its size from its parent"
+require condition (after's bounds' y >= (scene's bounds' y + scene's bounds' height)) reporting "A plain canvas displaced following content incorrectly"
+set sized to the UI layout labeled "Sized" in (view's layout)
+require condition ((sized's bounds' width = 70.0) and (sized's bounds' height = 30.0)) reporting "A canvas lost its size override"
+set positioned to the UI layout labeled "Positioned" in (view's layout)
+require condition ((positioned's bounds' x = 4.0) and (positioned's bounds' y = 5.0)) reporting "A canvas lost its position override"
+require condition ((the UI layout labeled "At only" in (view's layout))'s bounds' x = 0.0) reporting "An explicit zero position was treated as flow"
+set windowScope to the address of instance
+set beforeNode to the control labeled "Before" in windowScope
+set afterNode to the control labeled "After" in windowScope
+ignore deliver UI input of kind 3 key 257 at 0.0 0.0 with modifiers 1 containing "" in (the address of view)
+require condition ((the UI value for beforeNode in windowScope)'s text = "Before") reporting "A plain key binding accepted an unrelated modifier"
+ignore deliver UI input of kind 3 key 257 at 0.0 0.0 with modifiers 2 containing "" in (the address of view)
+require condition ((the UI value for afterNode in windowScope)'s text = "Modified Enter") reporting "Control+Enter did not dispatch"
+require condition ((the UI value for beforeNode in windowScope)'s text = "Before") reporting "Control+Enter also dispatched plain Enter"
+ignore deliver UI input of kind 3 key 257 at 0.0 0.0 with modifiers 0 containing "" in (the address of view)
+require condition ((the UI value for beforeNode in windowScope)'s text = "Plain Enter") reporting "Enter did not dispatch without modifiers"
+close the address of view
+close the address of instance
+close commandScope
+
+set responsive to an instance of document canvases
+set documentView to a UI view of (the address of responsive) sized 400 by 300 using font "regular" with the test UI driver
+ignore update UI view (the address of documentView)
+set responsiveLayout to the UI layout labeled "Responsive" in (documentView's layout)
+set overlayLayout to the UI layout labeled "Overlay" in (documentView's layout)
+require condition ((responsiveLayout's bounds' width = 380.0) and (responsiveLayout's bounds' height = 112.0)) reporting "A document canvas did not use the parent content box"
+require condition (((overlayLayout's bounds' x = 12.0) and (overlayLayout's bounds' y = 13.0)) and ((overlayLayout's bounds' width = 90.0) and (overlayLayout's bounds' height = 40.0))) reporting "A document canvas lost its authored geometry"
+set groupLayout to documentView's layout's first's next
+require condition ((groupLayout's bounds' width = 90.0) and (groupLayout's bounds' height = 40.0)) reporting "A document group did not fit its child"
+close the address of documentView
+close the address of responsive
+print line "Short UI declarations preserve explicit content, styles and geometry."

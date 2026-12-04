@@ -67,12 +67,14 @@ to paint the cube on {a pointer to UI canvas frame:canvas}:
     set session to the spatial study in (canvas's instance)
     set surface to the native UI surface in (canvas's frame's view)
     set frame to surface's frame
-    use a perspective of 77.3 degrees from 0.1 to 200.0 on canvas
     position the camera from (session's camera) in frame
     rotate the model in frame by 25.0 degrees around x 1.0, y 0.0 and z 0.0
     rotate the model in frame by (35.0 + session's elapsed * 18.0) degrees around x 0.0, y 1.0 and z 0.0
     draw a cube at (a position with x 0.0, y 0.0 and z 0.0) with size 3.0 in frame
 
 set session to a new spatial study from (a camera at (a position with x 0.0, y 0.0 and z 8.0) facing 0.0 degrees with speed 0.2 and turn rate 2.0)
-set session's painter to (the function named "paint the cube on $") as a pointer
+set session's painter to (the function named "paint the cube on $")
+set session's angle to 77.3
+set session's near plane to 0.1
+set session's far plane to 200.0
 explore (the address of session) named "Color cube" in spatial studio

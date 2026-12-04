@@ -2,6 +2,7 @@
 import ../platform/native/window.dl
 import ../platform/native/fonts.dl
 import ../platform/native/images.dl
+import ../platform/native/canvas.dl
 
 the native UI driver means: a static reference to @intrinsic("construct", UI driver,
     (the function named "open native UI $ sized $ by $ titled $") as a pointer,

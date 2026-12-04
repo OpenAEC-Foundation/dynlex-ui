@@ -3,7 +3,7 @@ import ../../ui/resizing.dl
 import workspace.dl
 
 window ribbon studio:
-    canvas "Editor" at 0 0 sized 1280 by 800
+    canvas "Editor" at 0 0
     icon command "Save presentation" with icon "save" at 218 14 sized 32 by 30
     icon command "Undo" with icon "undo" at 256 14 sized 32 by 30
     icon command "Redo" with icon "redo" at 294 14 sized 32 by 30
@@ -319,7 +319,6 @@ window ribbon studio:
         the interface uses an "office" theme
         the interface adapts from 1280 by 800 pixels
         the window is at least 960 by 600 pixels
-        pin "Editor" to all edges
         pin "Main ribbon" to the left and right
         pin "Search" to the left and right
         pin "Present" to the top right

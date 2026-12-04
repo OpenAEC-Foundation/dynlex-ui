@@ -4,6 +4,16 @@ import focus.dl
 import view_lookup.dl
 import interaction.dl
 
+class:
+    patterns:
+        UI key combination
+    members:
+        key as an integer
+        modifiers as an integer
+
+Enter means: @intrinsic("construct", UI key combination, 257, 0)
+Control+{UI key combination:combination} means: @intrinsic("construct", UI key combination, combination's key, (combination's modifiers bitwise or 2))
+
 to get [the UI event for key] {integer:key} [with modifiers] {integer:modifiers}:
     require condition (0 <= key < 512) reporting "A UI key binding requires a valid key"
     require condition (0 <= modifiers < 16) reporting "UI key modifiers use Shift, Control, Alt and Super bits"
@@ -50,3 +60,9 @@ section when the {C string:label} control receives key {integer:key} with modifi
     returns: nothing
     value:
         bind UI key key with modifiers modifiers from (the control labeled label in this window) in this window to @intrinsic("deferred body") with context (0 as a pointer)
+
+section when the {C string:label} control receives [key |]{UI key combination:combination}:
+    receiver: a pointer to UI view
+    returns: nothing
+    value:
+        bind UI key (combination's key) with modifiers (combination's modifiers) from (the control labeled label in this window) in this window to @intrinsic("deferred body") with context (0 as a pointer)

@@ -16,6 +16,7 @@ document example:
 
 set instance to an instance of example
 set options to a sequence copying [
+    ui option "fast",
     a UI option named "worker-1" displaying "Alex" enabled true,
     a UI option named "worker-2" displaying "Alex" enabled true
 ]
@@ -25,7 +26,9 @@ close the address of instance
 ```
 
 Identities are unique, nonempty strings. Display labels may be duplicated and may
-change independently of identity. Passing an empty identity selects nothing;
+change independently of identity. `ui option "fast"` uses `"fast"` for both
+identity and label and starts enabled. Add `displaying "Fast mode"` or
+`enabled false` to override either default. Passing an empty identity selects nothing;
 an empty model disables the field and leaves it without a popup. A model owns its labels and is
 independent of temporary builders and other UI instances. Its immutable sequence
 can share storage until the last owner closes.

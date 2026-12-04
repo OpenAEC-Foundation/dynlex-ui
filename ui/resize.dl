@@ -4,6 +4,44 @@ import resizing.dl
 
 import layout_lookup.dl
 
+# Divide the unclaimed height among flexible flow children after laying out the
+# fixed content. Positioned canvases use the space below their anchor.
+to resolve UI canvas heights inside {a pointer to UI layout:layout}:
+    if layout's contains flexible canvas = false:
+        return nothing
+    set parent to layout's node
+    set padding to (the UI container padding of parent) as a floating-point number
+    set gap to (the UI container gap of parent) as a floating-point number
+    set height to layout's bounds' height
+    set used to padding * 2.0
+    set count to 0
+    set flexible to 0
+    set child to layout's first
+    loop while child != (0 as a pointer to UI layout):
+        if the UI element (child's node) flows vertically in parent:
+            set used to used + child's bounds' height
+            increment count
+            if child's flexible height:
+                increment flexible
+        set child to child's next
+    if count > 0:
+        set used to used + (count - 1) * gap
+    set share to 0.0
+    if flexible > 0:
+        set share to (the maximum of 0.0 and (height - used)) / flexible
+    set top to padding
+    set child to layout's first
+    loop while child != (0 as a pointer to UI layout):
+        if (flexible > 0) and (the UI element (child's node) flows vertically in parent):
+            set child's bounds' y to top
+            if child's flexible height:
+                set child's bounds' height to child's bounds' height + share
+            set top to top + child's bounds' height + gap
+        else if child's flexible height:
+            set child's bounds' height to the maximum of (child's bounds' height) and ((height - child's bounds' y) - padding)
+        resolve UI canvas heights inside child
+        set child to child's next
+
 to remember the UI geometry in {a pointer to UI layout:layout}:
     set layout's design bounds to layout's bounds
     set child to layout's first
@@ -26,6 +64,7 @@ to prepare UI layout {a pointer to UI layout:layout} for {UI reference:descripti
     set layout's bounds to UI box at 0 0 sized width height
     remember the UI geometry in layout
     apply UI pins from description to layout
+    resolve UI canvas heights inside layout
 
 to resize UI children of {a pointer to UI layout:layout}:
     set horizontal to layout's bounds' width - layout's design bounds' width
@@ -61,3 +100,4 @@ to resize UI layout {a pointer to UI layout:layout} to {integer:width} by {integ
     set layout's bounds' width to width as a floating-point number
     set layout's bounds' height to height as a floating-point number
     resize UI children of layout
+    resolve UI canvas heights inside layout

@@ -4,7 +4,8 @@ import text_content.dl
 import option_models.dl
 import ranges.dl
 
-a UI component {integer:kind} labeled {C string:text} styled {C string:variant} at {integer:left} {integer:top} sized {integer:width} by {integer:height} containing {an array:children} means: UI node kind with text colored "" sized 0 by 0 bordered 0 containing children acting no UI action at left top measuring width by height styled variant
+a UI component {integer:kind} labeled {C string:text} styled {C string:variant} sized {integer:width} by {integer:height} containing {an array:children} means: UI node kind with text colored "" sized 0 by 0 bordered 0 containing children acting no UI action at 0 0 measuring width by height styled variant
+a UI component {integer:kind} labeled {C string:text} styled {C string:variant} at {integer:left} {integer:top} sized {integer:width} by {integer:height} containing {an array:children} means: UI node kind with text colored "" sized 0 by 0 bordered 0 containing children acting no UI action at left top measuring width by height styled variant with fixed position (kind = 12)
 a UI text component {integer:kind} labeled {C string:text} styled {C string:variant} means: a UI component kind labeled text styled variant at 0 0 sized 0 by 0 containing no UI children
 
 eyebrow {C string:text} means: a UI text component 13 labeled text styled ""
@@ -25,19 +26,61 @@ read only text field {C string:label} containing {C string:initial} means: (text
 read only text field {C string:label} means: (text field label) with read only text
 statistic {C string:text} means: a UI text component 21 labeled text styled ""
 
+section panel:
+    result: UI reference
+    body:
+        children: many UI reference
+    value:
+        a UI component 12 labeled "" styled "card" sized 0 by 0 containing (the body's children)
+
+section panel at {integer:left} {integer:top}:
+    result: UI reference
+    body:
+        children: many UI reference
+    value:
+        (a UI component 12 labeled "" styled "card" sized 0 by 0 containing (the body's children)) positioned at left top
+
+section panel sized {integer:width} by {integer:height}:
+    result: UI reference
+    body:
+        children: many UI reference
+    value:
+        a UI component 12 labeled "" styled "card" sized width by height containing (the body's children)
+
 section panel at {integer:left} {integer:top} sized {integer:width} by {integer:height}:
     result: UI reference
     body:
         children: many UI reference
     value:
-        a UI component 12 labeled "" styled "card" at left top sized width by height containing (the body's children)
+        (a UI component 12 labeled "" styled "card" sized width by height containing (the body's children)) positioned at left top
+
+section group:
+    result: UI reference
+    body:
+        children: many UI reference
+    value:
+        a UI component 12 labeled "" styled "plain" sized 0 by 0 containing (the body's children)
+
+section group at {integer:left} {integer:top}:
+    result: UI reference
+    body:
+        children: many UI reference
+    value:
+        (a UI component 12 labeled "" styled "plain" sized 0 by 0 containing (the body's children)) positioned at left top
+
+section group sized {integer:width} by {integer:height}:
+    result: UI reference
+    body:
+        children: many UI reference
+    value:
+        a UI component 12 labeled "" styled "plain" sized width by height containing (the body's children)
 
 section group at {integer:left} {integer:top} sized {integer:width} by {integer:height}:
     result: UI reference
     body:
         children: many UI reference
     value:
-        a UI component 12 labeled "" styled "plain" at left top sized width by height containing (the body's children)
+        (a UI component 12 labeled "" styled "plain" sized width by height containing (the body's children)) positioned at left top
 
 section page {C string:name}:
     result: UI reference
@@ -55,7 +98,11 @@ section choices {C string:name}:
     value:
         a UI component 18 labeled name styled "" at 0 0 sized 0 by 0 containing (the body's children)
 
-canvas {C string:name} at {integer:left} {integer:top} sized {integer:width} by {integer:height} means: a UI component 20 labeled name styled "" at left top sized width by height containing no UI children
+canvas {C string:name} sized {integer:width} by {integer:height} means: a UI component 20 labeled name styled "canvas" sized width by height containing no UI children
+canvas {C string:name} means: canvas name sized 0 by 0
+canvas {C string:name} at {integer:left} {integer:top} means: (canvas name) positioned at left top
+canvas {C string:name} at {integer:left} {integer:top} sized {integer:width} by {integer:height} means: (canvas name sized width by height) positioned at left top
+the UI element {UI reference:node} is a canvas means: (node's kind = 20) and (node's variant = "canvas")
 the interface uses [a|an] {C string:name} theme means: a UI text component 25 labeled name styled ""
 the interface fits {integer:width} by {integer:height} pixels means: a UI component 26 labeled "" styled "" at 0 0 sized width by height containing no UI children
 

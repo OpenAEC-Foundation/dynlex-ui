@@ -12,6 +12,11 @@ class:
 
 UI option values means: the type of (an empty sequence of UI option)
 
+ui option {a value:id} displaying {a value:label} enabled {boolean:enabled} means: a UI option named id displaying label enabled enabled
+ui option {a value:id} displaying {a value:label} means: ui option id displaying label enabled true
+ui option {a value:id} enabled {boolean:enabled} means: ui option id displaying id enabled enabled
+ui option {a value:id} means: ui option id enabled true
+
 to get [a UI option named] {a value:id} [displaying] {a value:label} [enabled] {boolean:enabled}:
     set key to the string form of id
     require condition (key's length > 0) reporting "A UI option requires a nonempty identity"

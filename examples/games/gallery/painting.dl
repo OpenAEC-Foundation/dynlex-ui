@@ -1,14 +1,17 @@
-import ../studio/viewport.dl
+import ../../../ui/native.dl
 import interface.dl
 
 to paint the gallery on {a pointer to UI canvas frame:canvas}:
     set session to the gallery in (canvas's instance)
+    set session's bounds to canvas's bounds
+    paint a native UI canvas canvas using (the function named "draw the gallery on $")
+
+to draw the gallery on {a pointer to UI canvas frame:canvas}:
+    set session to the gallery in (canvas's instance)
     set view to canvas's frame's view
     set surface to the native UI surface in (canvas's frame's view)
     set frame to surface's frame
-    set box to the framebuffer box of (canvas's bounds) in view
-    set session's bounds to canvas's bounds
-    use viewport box on frame
+    set box to the UI canvas pixel viewport of canvas
     use (the item at (session's selected) in (session's programs)) in frame
     set uniform binding 0 in frame to session's elapsed
     set uniform binding 1 in frame to box's width
@@ -24,4 +27,3 @@ to paint the gallery on {a pointer to UI canvas frame:canvas}:
     set uniform binding 8 in frame to session's camera x
     set uniform binding 9 in frame to session's camera y
     draw a fullscreen surface in frame
-    restore the viewport on frame

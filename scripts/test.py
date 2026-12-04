@@ -8,6 +8,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+from native_ui_test import private_display_environment
 
 
 def main():
@@ -55,6 +56,13 @@ def main():
         manifest = subprocess.check_output([sys.executable,
             str(args.dynlex.resolve() / 'scripts/find_vulkan_icd.py')], text=True).strip()
         native_environment = dict(os.environ, VK_DRIVER_FILES=manifest, VK_ICD_FILENAMES=manifest)
+        with tempfile.TemporaryDirectory(prefix='dynlex-native-canvas-') as directory:
+            output = Path(directory) / 'canvas.out'
+            subprocess.run([str(compiler), 'tests/runtime/canvas_3d.dl', '--no-incremental', '-O0', '-o', str(output)],
+                           cwd=project, check=True, timeout=args.compile_timeout)
+            environment = private_display_environment()
+            environment.update(VK_DRIVER_FILES=manifest, VK_ICD_FILENAMES=manifest)
+            subprocess.run(['xvfb-run', '-a', str(output)], cwd=project, env=environment, check=True, timeout=30)
         subprocess.run([sys.executable, "scripts/test_native_windows.py", str(project), str(compiler)],
                        cwd=project, env=native_environment, check=True)
         for name in ['sections', 'ribbon', 'snake', 'text', 'pictures', 'marks']:
@@ -81,6 +89,7 @@ def main():
         subprocess.run(['node', 'tests/browser/shared_frontends.mjs', str(args.dynlex.resolve()), 'color_text'], cwd=project, check=True)
         subprocess.run(['node', 'tests/browser/shared_frontends.mjs', str(args.dynlex.resolve()), 'range_controls'], cwd=project, check=True)
         subprocess.run(['node', 'tests/browser/shared_frontends.mjs', str(args.dynlex.resolve()), 'declarative_defaults'], cwd=project, check=True)
+        subprocess.run(['node', 'tests/browser/shared_frontends.mjs', str(args.dynlex.resolve()), 'composable_declarations'], cwd=project, check=True)
         subprocess.run(['node', 'tests/browser/shared_frontends.mjs', str(args.dynlex.resolve()), 'floating_controls'], cwd=project, check=True)
         subprocess.run(['node', 'tests/browser/scene_baking_ranges.mjs', str(args.dynlex.resolve())], cwd=project, check=True)
         subprocess.run(['node', 'tests/browser/scene_rotation_ranges.mjs', str(args.dynlex.resolve())], cwd=project, check=True)

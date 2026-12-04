@@ -96,6 +96,8 @@ release UI layout layout
 close the address of instance
 set nested to a UI layout for nested pins inside nested pins with width 300 using (the UI theme for nested pins) with palette (a new UI palette)
 prepare UI layout nested for nested pins sized 300 by 200
+set panelLayout to the UI layout labeled "Panel" in nested
+require condition ((panelLayout's bounds' x = 20.0) and (panelLayout's bounds' y = 20.0)) reporting "The low-level positioned panel lost its explicit origin"
 resize UI layout nested to 500 by 400
 set inner to the UI layout labeled "Inner" in nested
 set centered to the UI layout labeled "Centered" in nested

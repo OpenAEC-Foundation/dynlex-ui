@@ -1,33 +1,13 @@
 import session.dl
-import viewport.dl
+import ../../../ui/native.dl
 
 the spatial study in {a pointer to UI instance:instance} means: instance's state as a pointer to spatial session
 this spatial study means: the spatial study in this window
 
 to paint a spatial study on {a pointer to UI canvas frame:canvas}:
     set session to the spatial study in (canvas's instance)
-    set surface to the native UI surface in (canvas's frame's view)
-    set frame to surface's frame
-    set state to frame's window as a pointer to DynlexGraphics
-    set projection to state's projection
-    set camera to state's camera
-    set model to state's model
-    set depth to state's depth_testing
     draw a rounded UI surface (canvas's bounds) with radius 0.0 from (session's background) to (session's background) opacity 255 feathered by 0.0 on (canvas's frame)
-    use viewport (the framebuffer box of (canvas's bounds) in (canvas's frame's view)) on frame
-    set state's model to an identity graphics matrix
-    @intrinsic("call pointer", session's painter, nothing, canvas)
-    set state's projection to projection
-    set state's camera to camera
-    set state's model to model
-    set state's depth_testing to depth
-    restore the viewport on frame
-
-to use a perspective of {floating-point number:angle} degrees from {floating-point number:near} to {floating-point number:far} on {a pointer to UI canvas frame:canvas}:
-    set surface to the native UI surface in (canvas's frame's view)
-    set state to surface's resource as a pointer to DynlexGraphics
-    set state's projection to a graphics perspective projection with angle angle aspect (canvas's bounds' width / canvas's bounds' height) near near far far
-    enable depth testing in (surface's frame)
+    paint a native UI canvas canvas in 3D with (session's angle) degrees from (session's near plane) to (session's far plane) using (session's painter)
 
 window spatial studio:
     group at 32 24 sized 720 by 64:

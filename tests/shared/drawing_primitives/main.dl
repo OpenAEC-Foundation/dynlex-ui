@@ -4,11 +4,11 @@ set canvas to a UI vector canvas sized 120 by 16
 set frame to the UI frame of canvas
 use vertex color red 245, green 183 and blue 60 in frame
 loop x from 0 to 10:
-    draw a square at x 12 * x y 0 with width 10 and height 10 on frame
+    draw a square at x 12 * x y 0 with side 10 on frame
 set squares to the UI vector drawing taken from canvas
 require condition (squares's count = 60) reporting "The coordinate loop did not draw ten squares"
 require condition (((the item at 0 in (squares's vertices))'s x = 0.0) and ((the item at 59 in (squares's vertices))'s x = 108.0)) reporting "The square command ignored its x coordinate"
-draw a circle at x 20 y 0 with width 10 and height 10 on frame
+draw a circle at x 20 y 0 with diameter 10 on frame
 set circle to the UI vector drawing taken from canvas
 require condition (circle's count > 12) reporting "A circle was not tessellated"
 set first to the item at 0 in (circle's vertices)
@@ -24,6 +24,10 @@ require condition ((first's x = 45.0) and (first's y = 0.0)) reporting "The tria
 require condition ((second's x = 50.0) and (third's x = 40.0)) reporting "The triangle's base ignored its width"
 require condition ((second's y = 10.0) and (third's y = 10.0)) reporting "The triangle ignored its height"
 require condition (first's red = ((245.0 / 255.0) as a 32 bit floating-point number)) reporting "Drawing a circle changed the following shape's color"
+draw a circle at x 20 y 0 with width 10 and height 14 on frame
+set ellipse to the UI vector drawing taken from canvas
+require condition (((the item at 0 in (ellipse's vertices))'s x = 25.0) and ((the item at 0 in (ellipse's vertices))'s y = 7.0)) reporting "A circle lost its explicit two-axis size"
+release UI vector drawing (the address of ellipse)
 release UI vector drawing (the address of squares)
 release UI vector drawing (the address of circle)
 release UI vector drawing (the address of triangle)

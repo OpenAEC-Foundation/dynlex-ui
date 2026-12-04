@@ -1,0 +1,119 @@
+# Native immediate drawing runs within a clipped framebuffer viewport.
+import graphics.dl
+import ../../ui/canvas_rendering.dl
+
+class:
+    patterns:
+        native UI canvas projection
+    members:
+        perspective as a boolean
+        angle as a floating-point number
+        near as a floating-point number
+        far as a floating-point number
+
+# These match VkClearAttachment and VkClearRect. The depth clear occupies the
+# first float of the four-word VkClearValue union.
+class:
+    patterns:
+        native UI depth clear attachment
+    members:
+        aspect as a 32 bit unsigned integer
+        color attachment as a 32 bit unsigned integer
+        clear value as a 32 bit floating-point number array of 4 items
+
+class:
+    patterns:
+        native UI depth clear region
+    members:
+        rectangle as VkRect2D
+        base layer as a 32 bit unsigned integer
+        layers as a 32 bit unsigned integer
+
+to set the native UI viewport of {a pointer to native UI surface:surface} to {UI bounds:box}:
+    set rectangle to a new VkViewport
+    set rectangle's x to box's x as a 32 bit floating-point number
+    set rectangle's y to box's y as a 32 bit floating-point number
+    set rectangle's width to box's width as a 32 bit floating-point number
+    set rectangle's height to box's height as a 32 bit floating-point number
+    set rectangle's maxDepth to 1.0 as a 32 bit floating-point number
+    set state to surface's resource as a pointer to DynlexGraphics
+    set active to the item at (state's frame_index) in (state's frames)
+    @intrinsic("call", "vulkan", "vkCmdSetViewport", nothing, active's commands, 0, 1, the address of rectangle)
+    set surface's viewport to box
+
+to clear native UI depth in {graphics frame:frame}:
+    set rectangle to the clipping rectangle of frame
+    if (rectangle's extent' width = 0) or (rectangle's extent' height = 0):
+        return nothing
+    set attachment to a new native UI depth clear attachment
+    set attachment's aspect to 2 as a 32 bit unsigned integer
+    store (1.0 as a 32 bit floating-point number) into attachment's clear value at 0
+    set region to a new native UI depth clear region
+    set region's rectangle to rectangle
+    set region's layers to 1 as a 32 bit unsigned integer
+    set state to frame's window as a pointer to DynlexGraphics
+    set active to the item at (state's frame_index) in (state's frames)
+    @intrinsic("call", "vulkan", "vkCmdClearAttachments", nothing, active's commands, 1, the address of attachment, 1, the address of region)
+
+to paint [a native UI canvas] {a pointer to UI canvas frame:canvas} [projecting] {native UI canvas projection:projection} [using] {a callback:paint}:
+    set view to canvas's frame's view
+    require condition (view's driver's begin = ((the function named "begin native UI $") as a pointer)) reporting "Native canvas painting requires a native graphics frame"
+    set surface to the native UI surface in view
+    set frame to surface's frame
+    if frame's drawable = false:
+        return nothing
+    set state to surface's resource as a pointer to DynlexGraphics
+    require condition (state's triangles_active = false) reporting "Native canvas painting requires a finished triangle stream"
+    set clip to a UI clip restricted to (canvas's bounds) in view on (canvas's frame)
+    if (view's clip's width <= 0.0) or (view's clip's height <= 0.0):
+        restore UI clip clip in view on (canvas's frame)
+        return nothing
+
+    set {previous viewport} to surface's viewport
+    set {previous scissor} to the clipping rectangle of frame
+    set {previous projection} to state's projection
+    set {previous camera} to state's camera
+    set {previous model} to state's model
+    set {previous stack} to state's model_stack
+    set {previous stack size} to state's model_stack_size
+    set {previous depth} to state's depth_testing
+    set {previous vertex} to state's current_vertex
+    set {previous pipeline} to state's active_pipeline
+    set {previous uniforms} to state's uniform_values
+    set {previous UI transform} to view's transform
+    set {previous UI transforms} to view's saved transforms
+    set {previous UI color} to view's current color
+    set {previous UI alpha} to view's current alpha
+    set the native UI viewport of surface to the UI canvas pixel viewport of canvas
+    set native UI clipping in view
+    set state's model_stack_size to 0 as a 32 bit unsigned integer
+    if projection's perspective:
+        set state's projection to a graphics perspective projection with angle (projection's angle) aspect (the UI canvas aspect of canvas) near (projection's near) far (projection's far)
+        reset the camera in frame
+        reset the model in frame
+        enable depth testing in frame
+        clear native UI depth in frame
+    @intrinsic("invoke", paint, canvas)
+    require condition ((state's triangles_active = false) and (state's model_stack_size = 0)) reporting "A native canvas painter must finish its triangles and balance its model transforms"
+    require condition (view's saved transforms = previous UI transforms) reporting "A native canvas painter must balance its UI transforms"
+    set state's projection to previous projection
+    set state's camera to previous camera
+    set state's model to previous model
+    set state's model_stack to previous stack
+    set state's model_stack_size to previous stack size
+    set state's depth_testing to previous depth
+    set state's current_vertex to previous vertex
+    set state's active_pipeline to previous pipeline
+    set state's uniform_values to previous uniforms
+    set view's transform to previous UI transform
+    set view's current color to previous UI color
+    set view's current alpha to previous UI alpha
+    set the native UI viewport of surface to previous viewport
+    set the clipping rectangle of frame to previous scissor
+    restore UI clip clip in view on (canvas's frame)
+
+to paint [a native UI canvas] {a pointer to UI canvas frame:canvas} [using] {a callback:paint}:
+    paint a native UI canvas canvas projecting (a new native UI canvas projection) using paint
+
+to paint [a native UI canvas] {a pointer to UI canvas frame:canvas} [in 3D with] {floating-point number:angle} [degrees from] {floating-point number:near} [to] {floating-point number:far} [using] {a callback:paint}:
+    paint a native UI canvas canvas projecting (@intrinsic("construct", native UI canvas projection, true, angle, near, far)) using paint

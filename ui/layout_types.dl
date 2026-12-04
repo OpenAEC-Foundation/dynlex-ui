@@ -35,6 +35,8 @@ class:
         table columns as an integer
         horizontal pin as an integer
         vertical pin as an integer
+        flexible height as a boolean
+        contains flexible canvas as a boolean
         scroll position as a floating-point number
         scroll target as a floating-point number
         painted bounds as UI bounds

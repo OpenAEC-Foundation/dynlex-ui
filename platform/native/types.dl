@@ -11,6 +11,7 @@ class:
         view as a pointer to UI view
         running as a boolean
         frame as a graphics frame
+        viewport as UI bounds
         library as a pointer
         hand cursor as a pointer
         text cursor as a pointer

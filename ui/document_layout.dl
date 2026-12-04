@@ -5,6 +5,19 @@ import images.dl
 import layout_visibility.dl
 import document_command_layout.dl
 
+to get [the available document height for] {a pointer to UI layout:layout} [in] {a pointer to UI view:view}:
+    set parent to layout's parent
+    set style to UI appearance (parent's appearance) resolved for (view's width as a floating-point number) using (view's instance's palette)
+    set height to view's height as a floating-point number
+    if style's height > 0.0:
+        set height to style's height
+    if parent's height > 0:
+        set height to parent's height as a floating-point number
+    set top to 0.0
+    if layout's node's positioned:
+        set top to the maximum of 0.0 and ((layout's node's top as a floating-point number) - style's padding)
+    return the maximum of 0.0 and ((height - style's padding * 2.0) - top)
+
 to get a document UI layout for {UI reference:node} inside {UI reference:parent}:
     if (node's kind = 48) or (node's kind = 49):
         require condition (node's count > 0) reporting "A selection group requires at least one view"
@@ -29,6 +42,8 @@ to get a document UI layout for {UI reference:node} inside {UI reference:parent}
 
 to reflow document UI layout {a pointer to UI layout:layout} within {floating-point number:available} inheriting {UI appearance settings:inherited} in {a pointer to UI view:view}:
     set node to layout's node
+    set {explicit geometry} to (node's kind = 12) or (the UI element node is a canvas)
+    set {natural group width} to (node's kind = 12) and (node's width = 0)
     set appearance to default UI appearance settings
     set appearance's foreground to inherited's foreground
     set appearance's accent to inherited's accent
@@ -60,6 +75,8 @@ to reflow document UI layout {a pointer to UI layout:layout} within {floating-po
     if appearance's maximum width > 0.0:
         set width to the minimum of width and (appearance's maximum width)
     set width to the maximum of width and (appearance's minimum width)
+    if explicit geometry and (node's width > 0):
+        set width to node's width as a floating-point number
     set layout's available width to width
     set left to (available - width) / 2.0
     if layout's canvas width > 0.0:
@@ -166,13 +183,20 @@ to reflow document UI layout {a pointer to UI layout:layout} within {floating-po
                 set layout's bounds' height to child's bounds' y + child's bounds' height + appearance's padding
             set child to child's next
             increment index
+    else if the UI element node is a canvas:
+        set layout's bounds' height to the available document height for layout in view
     else if appearance's horizontal:
         set left and top to appearance's padding
         set height to 0.0
+        set bottom to 0.0
         set child to layout's first
         loop while child != @intrinsic("construct", a pointer to UI layout):
             reflow document UI layout child within inner inheriting appearance in view
-            if the UI layout child is visible in (view's instance):
+            if (the UI layout child is visible in (view's instance)) and child's node's positioned:
+                set child's bounds' x to child's node's left as a floating-point number
+                set child's bounds' y to child's node's top as a floating-point number
+                set bottom to the maximum of bottom and (child's bounds' y + child's bounds' height)
+            else if the UI layout child is visible in (view's instance):
                 set kind to child's node's kind
                 if ((((((kind = 2) or (kind = 17)) or (kind = 34)) or (kind = 42)) or (kind = 43)) or (kind = 46)) or (kind = 33):
                     set width to the minimum of inner and (the maximum of (child's appearance's minimum width) and (child's text width + child's appearance's padding * 2.0))
@@ -186,7 +210,7 @@ to reflow document UI layout {a pointer to UI layout:layout} within {floating-po
                 set left to left + child's bounds' width + appearance's gap
                 set height to the maximum of height and (child's bounds' height)
             set child to child's next
-        set layout's bounds' height to top + height + appearance's padding
+        set layout's bounds' height to (the maximum of bottom and (top + height)) + appearance's padding
     else:
         set columns to appearance's columns
         if (view's width as a floating-point number) < appearance's stack below:
@@ -195,6 +219,7 @@ to reflow document UI layout {a pointer to UI layout:layout} within {floating-po
         set {row top} to appearance's padding
         set {row height} to 0.0
         set column to 0
+        set bottom to 0.0
         set child to layout's first
         loop while child != @intrinsic("construct", a pointer to UI layout):
             set settings to UI appearance (child's node's appearance) resolved for (view's width as a floating-point number) using (view's instance's palette)
@@ -204,12 +229,17 @@ to reflow document UI layout {a pointer to UI layout:layout} within {floating-po
             require condition (span <= columns) reporting "A UI column span exceeds its grid"
             set available to child width * span + appearance's gap * (span - 1)
             reflow document UI layout child within available inheriting appearance in view
-            if the UI layout child is visible in (view's instance):
+            if (the UI layout child is visible in (view's instance)) and child's node's positioned:
+                set child's bounds' x to child's node's left as a floating-point number
+                set child's bounds' y to child's node's top as a floating-point number
+                set bottom to the maximum of bottom and (child's bounds' y + child's bounds' height)
+            else if the UI layout child is visible in (view's instance):
                 if (column + span) > columns:
                     set row top to row top + row height + appearance's gap
                     set row height to 0.0
                     set column to 0
-                set child's bounds' x to child's bounds' x + appearance's padding + column * (child width + appearance's gap)
+                set offset to 0.0 if natural group width, else child's bounds' x
+                set child's bounds' x to offset + appearance's padding + column * (child width + appearance's gap)
                 set child's bounds' y to row top
                 set row height to the maximum of row height and (child's bounds' height)
                 if appearance's overlay = false:
@@ -222,14 +252,17 @@ to reflow document UI layout {a pointer to UI layout:layout} within {floating-po
         set layout's bounds' height to row top + row height + appearance's padding
         if ((column = 0) and (row top > appearance's padding)) and (appearance's overlay = false):
             set layout's bounds' height to layout's bounds' height - appearance's gap
+        set layout's bounds' height to the maximum of (layout's bounds' height) and (bottom + appearance's padding)
     if appearance's aspect ratio > 0.0:
         set layout's bounds' height to (inner / appearance's aspect ratio) + (appearance's padding * 2.0)
     set layout's bounds' height to the maximum of (layout's bounds' height) and (appearance's minimum height)
     if appearance's height > 0.0:
         set layout's bounds' height to appearance's height
+    if explicit geometry and (node's height > 0):
+        set layout's bounds' height to node's height as a floating-point number
     if layout's canvas height > 0.0:
         set layout's bounds' height to layout's canvas height
-    if appearance's fitted width:
+    if appearance's fitted width or natural group width:
         set fitted to layout's text width + appearance's padding * 2.0
         set child to layout's first
         loop while child != (0 as a pointer to UI layout):

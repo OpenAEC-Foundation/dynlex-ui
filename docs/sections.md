@@ -57,6 +57,13 @@ for `blue` and `light blue`.
 another named color. Set `buttons have a 2 pixels border` independently, or use
 `buttons are "green" and have a 2 pixels border` to set both together.
 
+`panel:` and `group:` arrange their children in flow and take their size from
+the content. A plain `canvas "Scene"` takes its width and height from the parent
+layout. In a window it shares the space left by its siblings. Add
+`sized 320 by 180` to supply dimensions or `at 20 30` to position it relative to
+the parent. The two clauses can also be used together. A canvas without a
+painting callback stays blank.
+
 `project window` names the descriptor data. `examples/sections/project.dl` imports
 `ui/window.dl`, creates application state, and runs an instance of that descriptor.
 Closing the UI releases the instance and runs the application's state cleanup. The

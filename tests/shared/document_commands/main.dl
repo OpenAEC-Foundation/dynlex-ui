@@ -54,7 +54,7 @@ document command workspace using page appearance:
             region "Form fields" using no UI appearance:
                 text field "Filename" containing "new.dl" using command appearance
                 command button "Create" titled "Create" with icon "new-file" using command appearance
-                command button "Cancel" titled "Cancel" with icon "" using command appearance
+                command button "Cancel" using command appearance
 
 to [record a document command] {a pointer to UI instance:instance}:
     increment the value at (instance's state as a pointer to integer)

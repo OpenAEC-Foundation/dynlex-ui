@@ -1,0 +1,66 @@
+import ../../ui/native.dl
+
+window canvas state test:
+    canvas "Preview"
+    style:
+        the interface fits 320 by 200 pixels
+
+to check the 3D canvas {a pointer to UI canvas frame:canvas}:
+    set surface to the native UI surface in (canvas's frame's view)
+    set graphics to surface's resource as a pointer to DynlexGraphics
+    require condition (graphics's depth_testing) reporting "The 3D canvas did not enable depth testing"
+    require condition ((the UI canvas aspect of canvas) = 2.0) reporting "The 3D canvas did not derive its aspect"
+    set viewport to the UI canvas pixel viewport of canvas
+    require condition (((surface's viewport's x = viewport's x) and (surface's viewport's y = viewport's y)) and ((surface's viewport's width = viewport's width) and (surface's viewport's height = viewport's height))) reporting "The 3D viewport did not use the canvas bounds"
+    require condition ((the item at 5 in (graphics's projection)) = 0.0 - 2.0 * (the item at 0 in (graphics's projection))) reporting "Perspective did not use the viewport aspect"
+    set frame to surface's frame
+    move the camera in frame by x 4.0, y 5.0 and z 6.0
+    move the model in frame by x 7.0, y 8.0 and z 9.0
+    use vertex color red 90, green 120 and blue 150 in frame
+    use vertex color red 5, green 15 and blue 25 in (canvas's frame)
+    start triangles in frame
+    add a vertex at x -1.0, y -1.0 and z -5.0 to frame
+    add a vertex at x 1.0, y -1.0 and z -5.0 to frame
+    add a vertex at x 0.0, y 1.0 and z -5.0 to frame
+    finish triangles in frame
+    increment the value at (canvas's instance's state as a pointer to an integer)
+
+set painted to 0
+set instance to an instance of canvas state test with state (the address of painted)
+set view to the desktop view of instance
+update the UI viewport in view
+begin native UI view
+set surface to the native UI surface in view
+set frame to surface's frame
+set graphics to surface's resource as a pointer to DynlexGraphics
+require condition (frame's drawable) reporting "The native state test requires a drawable frame"
+set {previous viewport} to UI box at 2 3 sized 200 130
+set the native UI viewport of surface to previous viewport
+set {previous scissor} to a new VkRect2D
+set previous scissor's offset' x to 3
+set previous scissor's offset' y to 4
+set previous scissor's extent' width to 140 as a 32 bit unsigned integer
+set previous scissor's extent' height to 100 as a 32 bit unsigned integer
+set the clipping rectangle of frame to previous scissor
+set {previous clip} to view's clip
+set view's current color to UI ink 160 170 180
+set view's current alpha to 125
+set {previous projection} to graphics's projection
+move the camera in frame by x 2.0, y 3.0 and z 4.0
+move the model in frame by x 5.0, y 6.0 and z 7.0
+save the model transform in frame
+set painting to @intrinsic("construct", UI canvas frame, (the address of instance), @intrinsic("construct", UI frame, view, true), (UI box at 20 30 sized 160 80), 0.0)
+paint a native UI canvas (the address of painting) in 3D with 65.0 degrees from 0.1 to 100.0 using (the function named "check the 3D canvas $")
+require condition (painted = 1) reporting "The native 3D painter was not called"
+require condition ((surface's viewport's x = 2.0) and (surface's viewport's width = 200.0)) reporting "The previous viewport was not restored"
+require condition ((view's clip's x = previous clip's x) and (view's clip's width = previous clip's width)) reporting "The previous UI clip was not restored"
+require condition ((view's current color's red = 160) and (view's current alpha = 125)) reporting "The previous UI paint was not restored"
+set scissor to the clipping rectangle of frame
+require condition ((scissor's offset' x = 3) and (scissor's extent' width = 140)) reporting "The previous graphics scissor was not restored"
+require condition ((graphics's depth_testing = false) and ((the item at 0 in (graphics's projection)) = (the item at 0 in previous projection))) reporting "The previous depth state or projection was not restored"
+require condition (((the item at 12 in (graphics's camera)) = 2.0) and ((the item at 12 in (graphics's model)) = 5.0)) reporting "The previous camera or model was not restored"
+require condition (graphics's model_stack_size = 1) reporting "The outer model stack was not restored"
+restore the model transform in frame
+present native UI view
+close desktop window instance
+print line "The native 3D canvas uses clipped depth and restores graphics state."

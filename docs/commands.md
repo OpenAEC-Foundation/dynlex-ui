@@ -15,8 +15,8 @@ This binds Control+Enter to the Run control. Application code can instead declar
 callback inside its document's `code:` section:
 
 ```text
-when the "Source" control receives key 70 with modifiers 2:
-    set the text of "Status" in this window to "Find requested"
+when the "Source" control receives Control+Enter:
+    set the text of "Status" in this window to "Run requested"
 ```
 
 Command callbacks receive a `UI view`; control callbacks receive a `UI instance`.
@@ -25,7 +25,8 @@ callbacks. Per-binding context uses the same nested event context stack as butto
 Use `bind UI key ... to callback with context pointer` for library controllers, and
 `unbind UI key ... from scope in window` to remove a binding.
 
-Normalized keys use the shared key range 0–511. Modifier bits are Shift=1,
+An `Enter` declaration matches Enter with no modifiers.
+Numeric declarations use the shared key range 0–511. Modifier bits are Shift=1,
 Control=2, Alt=4 and Super=8; lock bits do not affect binding lookup. Composition
 retains the platform input context and does not dispatch commands.
 

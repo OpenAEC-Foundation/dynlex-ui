@@ -32,8 +32,10 @@ section region {C string:name}:
     value:
         a UI container of kind 41 containing (the body's children) named name
 
-paragraph {C string:text} using {UI appearance reference:appearance} means: (a UI text component 42 labeled text styled "") wearing appearance
-paragraph {C string:name} containing {C string:content} using {UI appearance reference:appearance} means: ((a UI text component 42 labeled name styled "") with initial text content) wearing appearance
+paragraph {C string:text} means: a UI text component 42 labeled text styled ""
+paragraph {C string:text} using {UI appearance reference:appearance} means: (paragraph text) wearing appearance
+paragraph {C string:name} containing {C string:content} means: (paragraph name) with initial text content
+paragraph {C string:name} containing {C string:content} using {UI appearance reference:appearance} means: (paragraph name containing content) wearing appearance
 words {C string:text} means: a UI text component 46 labeled text styled ""
 words {C string:text} using {UI appearance reference:appearance} means: (a UI text component 46 labeled text styled "") wearing appearance
 
@@ -44,7 +46,15 @@ section paragraph {C string:name} using {UI appearance reference:appearance}:
     value:
         (a UI container of kind 42 containing (the body's children) named name) wearing appearance
 
-link {C string:text} to {C string:destination} using {UI appearance reference:appearance} means: ((a UI text component 43 labeled text styled "") leading to destination) wearing appearance
+section paragraph {C string:name}:
+    result: UI reference
+    body:
+        children: many UI reference
+    value:
+        a UI container of kind 42 containing (the body's children) named name
+
+link {C string:text} to {C string:destination} means: (a UI text component 43 labeled text styled "") leading to destination
+link {C string:text} to {C string:destination} using {UI appearance reference:appearance} means: (link text to destination) wearing appearance
 a UI text surface {C string:name} styled {C string:variant} containing {C string:initial} using {UI appearance reference:appearance} means: ((a UI text component 44 labeled name styled variant) with initial text initial) wearing appearance
 text surface {C string:name} containing {C string:initial} using {UI appearance reference:appearance} means: a UI text surface name styled "" containing initial using appearance
 read only text surface {C string:name} containing {C string:initial} using {UI appearance reference:appearance} means: (text surface name containing initial using appearance) with read only text
@@ -94,7 +104,8 @@ section choice field {C string:name}:
     value:
         a UI choice field name from (the body's children)
 
-picture {C string:name} from {C string:path} using {UI appearance reference:appearance} means: ((a UI text component 45 labeled name styled "") leading to path) wearing appearance
+picture {C string:name} from {C string:path} means: (a UI text component 45 labeled name styled "") leading to path
+picture {C string:name} from {C string:path} using {UI appearance reference:appearance} means: (picture name from path) wearing appearance
 surface {C string:name} using {UI appearance reference:appearance} means: (a UI text component 20 labeled name styled "") wearing appearance
 
 section view group {C string:name} using {UI appearance reference:appearance}:

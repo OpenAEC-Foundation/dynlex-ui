@@ -38,6 +38,8 @@ to get [a UI plane mesh with] {integer:columns} [by] {integer:rows} [segments]:
     free indices
     return result
 
+a UI box mesh means: a UI box mesh with 1 by 1 by 1 segments
+
 to get [a UI box mesh with] {integer:columns} [by] {integer:rows} [by] {integer:layers} [segments]:
     require condition ((columns > 0) and ((rows > 0) and (layers > 0))) reporting "Box mesh segments must be positive"
     set vertices to an empty list of UI mesh vertex

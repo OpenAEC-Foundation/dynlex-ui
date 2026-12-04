@@ -4,6 +4,11 @@ import ribbon_layout.dl
 import text_lines.dl
 import range_geometry.dl
 
+the UI element {UI reference:node} is positioned in a window means: node's positioned or ((node's width > 0) and ((node's kind != 12) and ((the UI element node is a canvas) = false)))
+the UI container padding of {UI reference:node} means: 24 if ((node's kind = 12) and (node's variant = "card")), else 0
+the UI container gap of {UI reference:node} means: 8 if (node's kind = 12), else 24
+the UI element {UI reference:node} flows vertically in {UI reference:parent} means: (((node's kind != 22) and ((the UI element node is positioned in a window) = false)) and ((parent's kind != 18) and (parent's kind != 1)))
+
 to get a UI layout for {UI reference:node} inside {UI reference:parent} with [width] {integer:available} using {UI theme:theme} with palette {UI palette:palette}:
     if ((the UI element node is a style or code directive) or ((node's kind = 25) or (node's kind = 26))) or ((node's kind = 36) or (node's kind = 37)):
         return @intrinsic("construct", a pointer to UI layout)
@@ -43,6 +48,8 @@ to get a UI layout for {UI reference:node} inside {UI reference:parent} with [wi
         set result's bounds' height to (node's rows * theme's cell height) as a floating-point number
         return result
     if ((node's kind = 20) or (node's kind = 16)) or (node's kind = 38):
+        if (the UI element node is a canvas) and (node's height = 0):
+            set result's flexible height and result's contains flexible canvas to true
         return result
     set height to 0
     if node's kind = 11:
@@ -67,23 +74,23 @@ to get a UI layout for {UI reference:node} inside {UI reference:parent} with [wi
         set result's bounds' width to available as a floating-point number
         set result's bounds' height to height as a floating-point number
         return result
-    set padding to 0
-    set gap to 24
+    set padding to the UI container padding of node
+    set gap to the UI container gap of node
     set width to available
     if node's width > 0:
         set width to node's width
-    if node's kind = 12:
-        set gap to 8
-        if node's variant = "card":
-            set padding to 24
-    set {inner width} to width - padding * 2
+    set {inner width} to the maximum of 0 and (width - padding * 2)
     set horizontal to padding as a floating-point number
     set vertical to padding as a floating-point number
+    set {content right} and {content bottom} to padding as a floating-point number
     set index to 0
     set last to @intrinsic("construct", a pointer to UI layout)
     loop while index < node's count:
         set item to the UI child at index in node
-        set child to a UI layout for item inside node with width inner width using theme with palette palette
+        set span to inner width
+        if (the UI element item is a canvas) and item's positioned:
+            set span to the maximum of 0 and (span - item's left)
+        set child to a UI layout for item inside node with width span using theme with palette palette
         if child != @intrinsic("construct", a pointer to UI layout):
             if last = @intrinsic("construct", a pointer to UI layout):
                 set result's first to child
@@ -91,7 +98,7 @@ to get a UI layout for {UI reference:node} inside {UI reference:parent} with [wi
                 set last's next to child
             if node's kind = 18:
                 set child's bounds to UI box at (index * (inner width / node's count)) 28 sized ((inner width / node's count) - 4) 36
-            else if item's width > 0:
+            else if the UI element item is positioned in a window:
                 set child's bounds' x to item's left as a floating-point number
                 set child's bounds' y to item's top as a floating-point number
             else if item's kind = 22:
@@ -105,10 +112,22 @@ to get a UI layout for {UI reference:node} inside {UI reference:parent} with [wi
                 set child's bounds' x to padding as a floating-point number
                 set child's bounds' y to vertical
                 set vertical to vertical + (child's bounds' height + gap)
+            set content right to the maximum of content right and (child's bounds' x + child's bounds' width)
+            set content bottom to the maximum of content bottom and (child's bounds' y + child's bounds' height)
+            if child's contains flexible canvas:
+                set result's contains flexible canvas to true
+            if child's flexible height and (node's height = 0):
+                set result's flexible height to true
             set last to child
         increment index
     if node's height = 0:
         set result's bounds' height to vertical
+        if node's kind = 12:
+            set result's bounds' height to content bottom + padding
+    if (node's kind = 12) and (node's width = 0):
+        set result's bounds' width to content right + padding
+        if result's bounds' width < available:
+            set result's horizontal pin to 0
     if node's kind = 18:
         set result's bounds' height to 72.0
     if node's kind = 1:

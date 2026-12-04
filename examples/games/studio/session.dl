@@ -1,5 +1,5 @@
 import ../three_dimensional.dl
-import ../../../ui/geometry.dl
+import ../../../ui/view.dl
 
 class:
     patterns:
@@ -7,7 +7,10 @@ class:
     members:
         camera as spatial camera
         origin as spatial camera
-        painter as a pointer
+        painter as a callback receiving (a pointer to UI canvas frame) returning nothing
+        angle as a floating-point number
+        near plane as a floating-point number
+        far plane as a floating-point number
         background as UI paint
         paused as a boolean
         elapsed as a floating-point number

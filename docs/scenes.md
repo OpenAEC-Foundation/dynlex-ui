@@ -177,7 +177,7 @@ import ui/scene_round_meshes.dl
 import ui/scene_solids.dl
 
 set floor to a UI plane mesh with 1 by 1 segments
-set tile to a UI box mesh with 1 by 1 by 1 segments
+set tile to a UI box mesh
 set water to a UI box mesh with 5 by 1 by 5 segments
 set head to a UI sphere mesh with 16 slices and 12 stacks
 set trunk to a UI cylinder mesh with top 0.1 bottom 0.16 height 0.19 around 9 sides capped true
@@ -274,7 +274,7 @@ a packed twenty-four-bit integer without narrowing wider operands first.
 import ui/scene_instance_picking.dl
 import ui/scene_surfaces.dl
 
-set mesh to a UI box mesh with 1 by 1 by 1 segments
+set mesh to a UI box mesh
 set material to a UI scene material with color (UI ink 199 122 67) roughness 0.78 metalness 0.0
 set pose to an identity UI scene pose
 set parts to [
@@ -333,7 +333,7 @@ The completed mesh owns its data independently of all sources.
 import ui/scene_baking.dl
 import ui/scene_surfaces.dl
 
-set source to a UI box mesh with 1 by 1 by 1 segments
+set source to a UI box mesh
 set batch to a UI mesh builder
 set transform to a UI scene transform from (an identity graphics matrix)
 append UI mesh source through transform tinted (linear UI ink from (UI ink 199 122 67)) to batch
@@ -390,7 +390,7 @@ import ui/scene_buffer_layouts.dl
 import ui/scene_surfaces.dl
 
 set bank to a UI scene mesh bank
-set mesh to a UI box mesh with 1 by 1 by 1 segments
+set mesh to a UI box mesh
 set span to the span of UI mesh mesh in bank
 set material to a UI scene material with color (UI ink 199 122 67) roughness 0.78 metalness 0.0
 set transform to a UI scene transform from (an identity graphics matrix)

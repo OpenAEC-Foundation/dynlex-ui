@@ -18,13 +18,13 @@ appearance editor appearance:
     lines do not wrap
 
 document workspace using page appearance:
-    paragraph "Title" containing "Working ideas" using no UI appearance
+    paragraph "Title" containing "Working ideas"
     tab group "Files":
         tab "main.dl":
             text surface "Main source" containing "print line 42" using editor appearance
         tab "notes":
-            paragraph "Notes" containing "Define the interface first." using no UI appearance
-    paragraph "Output" containing "" using no UI appearance
+            paragraph "Notes" containing "Define the interface first."
+    paragraph "Output" containing ""
 ```
 
 Names remain stable when content changes. In the controller:
@@ -106,7 +106,10 @@ when the appearance contains only literal inks.
 
 `paragraph "Name" containing "Text"` separates an element's name from its initial
 content, including empty content. Editors use that same distinction. Links store
-their destinations separately from content and visual variants.
+their destinations separately from content and visual variants. Paragraphs,
+links, and pictures use the default style when `using appearance` is omitted.
+`command button "Cancel"` uses its name as its title. Add `titled`,
+`with icon`, or `using` to override those settings independently.
 
 Ranges declare their minimum, maximum, and step. They start at the minimum by
 default. Add `initially 50.0` to choose another value and `using appearance` to

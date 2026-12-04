@@ -31,6 +31,7 @@ to begin native UI {a pointer to UI view:view}:
         if ((the framebuffer width of (surface's resource)) > 0) and ((the framebuffer height of (surface's resource)) > 0):
             animate UI view view
     if view's drawable:
+        set surface's viewport to UI box at 0 0 sized (the framebuffer width of (surface's resource)) (the framebuffer height of (surface's resource))
         set state's model to an identity graphics matrix
         set state's camera to an identity graphics matrix
         set state's projection to a graphics orthographic projection from left 0.0 right (view's width as a floating-point number) top 0.0 bottom (view's height as a floating-point number) near -1.0 far 1.0

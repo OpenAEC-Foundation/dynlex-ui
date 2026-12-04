@@ -2,10 +2,24 @@
 import platform.dl
 import clipping.dl
 
+to get the UI canvas pixel viewport of {a pointer to UI canvas frame:canvas}:
+    set view to canvas's frame's view
+    set box to canvas's bounds
+    set first to UI surface point (a UI point at (box's x) and (box's y)) in view
+    set last to UI surface point (a UI point at (box's x + box's width) and (box's y + box's height)) in view
+    set scale to view's pixel scale
+    return UI box at (first's x * scale) (first's y * scale) sized ((last's x - first's x) * scale) ((last's y - first's y) * scale)
+
+to get the UI canvas aspect of {a pointer to UI canvas frame:canvas}:
+    set viewport to the UI canvas pixel viewport of canvas
+    require condition ((viewport's width > 0.0) and (viewport's height > 0.0)) reporting "A canvas aspect requires a nonempty viewport"
+    return viewport's width / viewport's height
+
 to paint UI canvas {UI reference:node} inside {UI bounds:box} on {UI frame:frame}:
     set view to frame's view
     set handler to the UI handler for node in (view's instance) for event 1
-    require condition (handler != (0 as a pointer to UI handler)) reporting "The UI surface has no painting callback"
+    if handler = (0 as a pointer to UI handler):
+        return nothing
     set visible to the UI intersection of box and (view's clip)
     if (visible's width > 0.0) and (visible's height > 0.0):
         set painting to @intrinsic("construct", UI canvas frame, view's instance, frame, box, view's seconds)
