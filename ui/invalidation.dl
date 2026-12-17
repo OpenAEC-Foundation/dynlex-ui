@@ -7,3 +7,7 @@ to request a UI redraw in {a pointer to UI view:view}:
 
 to animate UI view {a pointer to UI view:view}:
     set view's animating to true
+
+# Check a pending deadline on the next frame without repainting unchanged UI.
+to poll UI view {a pointer to UI view:view} again:
+    set view's polling to true

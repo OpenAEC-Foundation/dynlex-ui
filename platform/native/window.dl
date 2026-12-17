@@ -92,7 +92,7 @@ to launch native UI {a pointer to UI view:view}:
         set suspended to (view's width <= 0) or (view's height <= 0)
         if ((view's closed = false) and ((view's damaged = false) or suspended)) and (view's input first = @intrinsic("construct", a pointer to UI input event)):
             if animation:
-                set remaining to (view's last paint + 0.0166666666666667) - (the time since start for (surface's resource))
+                set remaining to (view's seconds + 0.0166666666666667) - (the time since start for (surface's resource))
                 if remaining > 0.0:
                     wait for native UI view for remaining
             else:

@@ -104,6 +104,7 @@ to release the owned UI view for {a pointer to UI instance:instance}:
 to get update UI view {a pointer to UI view:view}:
     set continuing to view's animating
     set view's animating to false
+    set view's polling to false
     if view's observer = @intrinsic("construct", a pointer to UI observer):
         set observer to a new UI observer
         set observer's context to view as a pointer
@@ -136,7 +137,7 @@ to get update UI view {a pointer to UI view:view}:
     set view's typed text to ""
     if (view's width <= 0) or (view's height <= 0):
         return false
-    return (view's animating or view's damaged) or (view's input first != @intrinsic("construct", a pointer to UI input event))
+    return (view's polling or (view's animating or view's damaged)) or (view's input first != @intrinsic("construct", a pointer to UI input event))
 
 to close {a pointer to UI view:view}:
     close UI overlays in view

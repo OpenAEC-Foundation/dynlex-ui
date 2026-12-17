@@ -13,23 +13,22 @@ to get the UI text hit at {UI point:point} in {a pointer to UI view:view} limite
     set covering to the UI hit at point in view
     set run to view's texts
     loop while run != @intrinsic("construct", a pointer to UI text run):
-        set visible to run's generation = view's paint count
-        if visible:
-            set visible to the UI layout (run's layout) is active in view
+        set visible to (run's generation = view's paint count) and (point is inside (run's clip))
         if covering != @intrinsic("construct", a pointer to UI layout):
             set visible to visible and (run's paint serial >= covering's paint serial)
         if scope != @intrinsic("construct", a pointer to UI text source):
             set visible to visible and (run's source = scope)
         if run's source's element != @intrinsic("construct", UI reference):
             set visible to visible and (the UI element (run's source's element) is enabled in (view's instance))
-        if visible and ((run's generation = view's paint count) and (point is inside (run's clip))):
+        if visible:
             set local to UI text position of point in run
-            set width to the maximum of 8.0 and (the width of (run's text) using (run's typeface))
-            set box to UI box at (run's origin's x) (run's origin's y - run's typeface's ascent) sized width (the height of UI font (run's typeface))
-            set inside to local is inside box
-            if run's source's element != @intrinsic("construct", UI reference):
-                set inside to (local's y >= box's y) and (local's y < (box's y + box's height))
-            if inside:
+            set top to run's origin's y - run's typeface's ascent
+            set inside to (local's y >= top) and (local's y < (top + (the height of UI font (run's typeface))))
+            if inside and (run's source's element = @intrinsic("construct", UI reference)):
+                set width to the maximum of 8.0 and (the width of (run's text) using (run's typeface))
+                set inside to (local's x >= run's origin's x) and (local's x < (run's origin's x + width))
+            # Resolving visibility walks the document tree. Only hit candidates need it.
+            if inside and (the UI layout (run's layout) is active in view):
                 set candidate to 0.0
                 if run's source's element != @intrinsic("construct", UI reference):
                     set candidate to the maximum of 0.0 and (the maximum of (run's origin's x - local's x) and (local's x - (run's origin's x + (the width of (run's text) using (run's typeface)))))

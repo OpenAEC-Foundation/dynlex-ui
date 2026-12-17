@@ -41,6 +41,7 @@ class:
         scroll target as a floating-point number
         painted bounds as UI bounds
         hover as a floating-point number
+        pointer cursor as a boolean
         transition as a floating-point number
         painted as a boolean
         paint generation as an integer

@@ -12,7 +12,11 @@ to [place UI choice popover] {a pointer to UI choice popover:popup} [anchored at
         return nothing
     set popup's row height to the maximum of 28.0 and (typeface's size + 12.0)
     set footer to 12.0 if (popup's hint = ""), else 34.0
-    set available to (((viewport's height - 16.0) - footer) / popup's row height) as an integer
+    # Reserve the anchor before choosing how many rows to show.
+    set above to (anchor's y - viewport's y) - 12.0
+    set below to ((viewport's y + viewport's height) - (anchor's y + anchor's height)) - 12.0
+    set space to the minimum of (viewport's height - 16.0) and (the maximum of above and below)
+    set available to ((space - footer) / popup's row height) as an integer
     if (viewport's width <= 16.0) or (available < 1):
         return nothing
     set width to the minimum of (popup's preferred width) and (viewport's width - 16.0)
@@ -121,6 +125,7 @@ to get [read UI choice popover] {a pointer to UI choice popover:popup} [in] {a p
         if (view's input kind = 1) or (view's input kind = 2):
             set index to the UI choice under cursor in popup
             set shape to 0
+            set popup's surface's pointer cursor to index >= 0
             if index >= 0:
                 set shape to 1
                 if popup's selected != index:

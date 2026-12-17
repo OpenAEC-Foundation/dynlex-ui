@@ -1,5 +1,12 @@
 import layout_types.dl
 
+# Adjacent visual rows share a byte boundary when a long word wraps.
+# The caret at that boundary belongs to the new row.
+to get [UI row] {a pointer to UI text line:line} [contains caret] {integer:position}:
+    if (position < line's start) or (position > line's end):
+        return false
+    return (line's next = @intrinsic("construct", a pointer to UI text line)) or (position < line's next's start)
+
 to release UI text lines in {a pointer to UI layout:layout}:
     set line to layout's lines
     loop while line != @intrinsic("construct", a pointer to UI text line):

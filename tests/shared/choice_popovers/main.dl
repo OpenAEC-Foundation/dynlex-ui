@@ -31,6 +31,8 @@ loop while index < 12:
 show UI choice popover (the address of popup) reporting "" with hint "Enter choose · Esc close" in (the address of view)
 set layout to the UI layout for element (the control labeled "Source" in window) in (view's layout)
 set frame to @intrinsic("construct", UI frame, the address of view, true)
+place UI choice popover (the address of popup) anchored at (UI box at 200 330 sized 1 16) within (UI box at 10 230 sized 370 260) using (layout's typeface)
+require condition ((popup's rows > 0) and (popup's bounds' y >= 350.0)) reporting "A short editor's suggestions obscured the typing line."
 paint UI choice popover (the address of popup) anchored at (UI box at 880 574 sized 1 12) within (UI box at 0 0 sized 900 600) using (layout's typeface) styled (layout's appearance) on frame
 require condition ((popup's rows = 8) and (popup's selected = 1)) reporting "Choice lists did not skip an unavailable first item."
 require condition ((popup's bounds' x >= 8.0) and ((popup's bounds' x + popup's bounds' width) <= 892.0)) reporting "Choices extended outside their viewport."
@@ -53,10 +55,16 @@ process UI input in (the address of view)
 require condition (popup's selected = 1) reporting "Arrow navigation did not wrap past disabled choices."
 require condition ((view's selection's caret source = source) and (view's selection's caret = caret)) reporting "Choosing an item stole the editor caret."
 require condition (other's selected = 0) reporting "Choice lists shared selection state."
+paint UI choice popover (the address of popup) anchored at (UI box at 880 574 sized 1 12) within (UI box at 0 0 sized 900 600) using (layout's typeface) styled (layout's appearance) on frame
 set view's cursor shape to 2
 queue UI input of kind 1 key 0 at (popup's bounds' x + 2.0) (popup's bounds' y + 2.0) with modifiers 0 containing "" in (the address of view)
 process UI input in (the address of view)
 require condition (view's cursor shape = 0) reporting "Choice padding retained the editor's text cursor."
+queue UI input of kind 1 key 0 at (popup's bounds' x + 24.0) (popup's bounds' y + 6.0 + (popup's row height * 1.5)) with modifiers 0 containing "" in (the address of view)
+process UI input in (the address of view)
+handle UI input in (the address of view)
+require condition (popup's selected = (popup's first + 1)) reporting "The highlighted row was not under the pointer."
+require condition (view's cursor shape = 1) reporting "The frame lost the hovered row's pointer cursor."
 set view's key press to 257
 require condition ((read UI choice popover (the address of popup) in (the address of view)) = 2) reporting "Enter did not activate the selected choice."
 set view's key press to 256

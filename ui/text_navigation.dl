@@ -6,10 +6,7 @@ to get the UI caret row for {a pointer to UI text source:source} at {integer:pos
     set layout to the UI layout for element (source's element) in view
     set line to layout's lines
     loop while line != @intrinsic("construct", a pointer to UI text line):
-        set ending to true
-        if line's next != @intrinsic("construct", a pointer to UI text line):
-            set ending to line's end < line's next's start
-        if (position >= line's start) and ((position < line's end) or ((position = line's end) and ending)):
+        if UI row line contains caret position:
             return line
         set line to line's next
     abort the program

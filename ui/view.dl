@@ -33,6 +33,7 @@ class:
         drawable as a boolean
         damaged as a boolean
         animating as a boolean
+        polling as a boolean
         paint count as an integer
         paint serial as an integer
         last width as an integer

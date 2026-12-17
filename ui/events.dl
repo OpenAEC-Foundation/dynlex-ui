@@ -21,6 +21,7 @@ to handle UI input in {a pointer to UI view:view}:
     if process UI control popup input in view:
         return nothing
     set hot to @intrinsic("construct", a pointer to UI layout)
+    set text to @intrinsic("construct", a pointer to UI text run)
     if view's paint count > 0:
         if view's popup = @intrinsic("construct", a pointer to UI layout):
             set hot to the UI hit at cursor in view
@@ -34,9 +35,11 @@ to handle UI input in {a pointer to UI view:view}:
     refresh UI focus in view
     set shape to 0
     if hot != @intrinsic("construct", a pointer to UI layout):
-        if the UI element (hot's node) is interactive in (view's instance):
+        if the UI element (hot's node) is a text control:
+            set shape to 2
+        else if (hot's pointer cursor) or (the UI element (hot's node) is interactive in (view's instance)):
             set shape to 1
-    if (the UI text hit at cursor in view) != @intrinsic("construct", a pointer to UI text run):
+    if text != @intrinsic("construct", a pointer to UI text run):
         set editing to hot = @intrinsic("construct", a pointer to UI layout)
         if hot != @intrinsic("construct", a pointer to UI layout):
             set editing to (the UI element (hot's node) is a text control) or ((the UI element (hot's node) is interactive in (view's instance)) = false)
@@ -51,7 +54,9 @@ to handle UI input in {a pointer to UI view:view}:
     handle UI range keys in view
     handle UI text keys in view
     if view's key press >= 0:
-        set view's damaged to true
+        # Text edits invalidate the view when their actual characters arrive.
+        if (view's text focus = @intrinsic("construct", UI reference)) or (view's key press >= 256):
+            set view's damaged to true
         if view's key press = 258:
             set view's text focus to @intrinsic("construct", UI reference)
             dismiss the UI popup in view

@@ -5,6 +5,9 @@ document deferred input:
         paragraph "Closed" using no UI appearance
         text field "Query" containing "Find" using no UI appearance
 
+to wait for test input in {a pointer to UI view:view}:
+    poll UI view view again
+
 to show deferred input {a pointer to UI view:view}:
     if view's input kind = 8:
         set the value of "Mode" in (view's instance) to 1
@@ -12,6 +15,7 @@ to show deferred input {a pointer to UI view:view}:
         activate UI layout field in view
 
 set instance to an instance of deferred input
+set instance's reduced motion to true
 set view to a UI view of (the address of instance) sized 500 by 400 using font "regular" with the test UI driver
 ignore update UI view (the address of view)
 watch UI input in (the address of view) using (the function named "show deferred input $")
@@ -20,6 +24,14 @@ queue UI input of kind 4 key 0 at 0.0 0.0 with modifiers 0 containing "x" in (th
 ignore update UI view (the address of view)
 require condition (((the UI value for (the control labeled "Query" in (the address of instance)) in (the address of instance))'s text) = "Findx") reporting "A newly selected field lost queued text before painting"
 require condition (view's input context's active) reporting "The selected field did not publish its input context"
+ignore update UI view (the address of view)
+set paints to view's paint count
+queue UI input of kind 3 key 65 at 0.0 0.0 with modifiers 0 containing "" in (the address of view)
+ignore update UI view (the address of view)
+require condition (view's paint count = paints) reporting "A printable key painted before the text edit arrived."
+update UI frames in (the address of view) using (the function named "wait for test input in $")
+require condition (update UI view (the address of view)) reporting "A polling view did not request another frame."
+require condition (view's paint count = paints) reporting "Waiting for a deadline repainted an unchanged view."
 close the address of view
 close the address of instance
 print line "Input observers can reveal and focus deferred fields before queued text and painting."
