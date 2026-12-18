@@ -12,11 +12,22 @@ appearance numbered appearance:
     maximum width is 114
     show line numbers
 
+appearance block appearance:
+    use field appearance
+    show line numbers
+    show code structure
+
+appearance log appearance:
+    use numbered appearance
+    follow output
+
 document text entry:
     text area "Query" containing "alpha\nβeta" using field appearance
     text surface "Source" containing "# code" using field appearance
     read only text area "Public query" containing "public\ntext" using field appearance
     text surface "Numbered" containing "alpha beta\n\nγ\n" using numbered appearance
+    text surface "Blocks" containing "outer:\n  inner:\n    body\n\n  sibling\nend" using block appearance
+    read only text surface "Output" containing "" using log appearance
 
 set instance to an instance of text entry
 set window to the address of instance
@@ -74,6 +85,29 @@ loop 99 times:
 set the text of "Numbered" in window to many
 ignore update UI view (the address of view)
 require condition (numbered's gutter width > narrow) reporting "Line 100 needs an extra digit."
+set blocks to the UI layout labeled "Blocks" in (view's layout)
+set full to blocks's text height
+require condition ((blocks's lines' foldable) and (blocks's lines' next's foldable)) reporting "Missing nested fold controls"
+toggle UI fold at (blocks's lines' next) in blocks using (the address of view)
+ignore update UI view (the address of view)
+require condition ((blocks's text height < full) and (blocks's lines' next's next's hidden)) reporting "Folded rows still occupied space"
+toggle UI fold at (blocks's lines) in blocks using (the address of view)
+ignore update UI view (the address of view)
+toggle UI fold at (blocks's lines) in blocks using (the address of view)
+ignore update UI view (the address of view)
+require condition (blocks's lines' next's folded) reporting "Expanding the outer block lost nested folds"
+toggle UI fold at (blocks's lines' next) in blocks using (the address of view)
+ignore update UI view (the address of view)
+require condition (blocks's text height = full) reporting "Unfolding lost rows"
+set console to the UI layout labeled "Output" in (view's layout)
+set the text of "Output" in window to many
+ignore update UI view (the address of view)
+set bottom to console's scroll position
+require condition (bottom > 100.0) reporting "New output did not reveal the tail"
+set console's scroll position to 48.0
+set the text of "Output" in window to (many + "a\n")
+ignore update UI view (the address of view)
+require condition (console's scroll position = 48.0) reporting "Appended output took the reader away from the earlier entries"
 close the address of view
 close window
 print line "Plain text areas share multiline editing, undo, typography and native input without becoming language source editors."

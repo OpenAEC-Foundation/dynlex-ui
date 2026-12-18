@@ -23,7 +23,7 @@ to get the UI vertical destination from {integer:position} in {a pointer to UI t
     set distance to 1.0e30
     loop while line != @intrinsic("construct", a pointer to UI text line):
         set delta to (line's top - current's top) * direction
-        if (delta > 0.0) and (delta < distance):
+        if (line's hidden = false) and ((delta > 0.0) and (delta < distance)):
             set distance to delta
             set candidate to line
         set line to line's next

@@ -16,6 +16,8 @@ to get the number of wrapped UI rows in {a pointer to UI layout:layout} within {
                 increment total
         set digits to the maximum of 2 and ((the string form of total)'s length)
         set layout's gutter width to ((the width of "0" using (layout's typeface)) * digits) + 16.0
+        if layout's appearance's structured:
+            set layout's gutter width to layout's gutter width + 16.0
     set width to the maximum of 1.0 and (available - layout's gutter width)
     set ordinal to 1
     set start to 0

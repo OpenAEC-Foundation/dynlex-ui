@@ -77,6 +77,9 @@ height is {a value:number} means: UI appearance rule 20 valued number
 font is bold means: UI appearance rule 21 valued 1
 lines do not wrap means: UI appearance rule 22 valued 1
 show line numbers means: UI appearance rule 32 valued 1
+show code structure means: UI appearance rule 33 valued 1
+follow output means: UI appearance rule 34 valued 1
+fill viewport leaving {a value:margin} means: UI appearance rule 35 valued margin
 flow is overlay means: UI appearance rule 23 valued 1
 image fit is contain means: UI appearance rule 24 valued 0
 image fit is cover means: UI appearance rule 24 valued 1
@@ -116,6 +119,9 @@ class:
         bold as a boolean
         unwrapped as a boolean
         numbered as a boolean
+        structured as a boolean
+        following as a boolean
+        viewport margin as a floating-point number
         overlay as a boolean
         image fit as an integer
         aspect ratio as a floating-point number
@@ -209,6 +215,12 @@ to apply UI appearance {UI appearance reference:appearance} for {floating-point 
             set settings's fitted width to true
         if kind = 32:
             set settings's numbered to true
+        if kind = 33:
+            set settings's structured to true
+        if kind = 34:
+            set settings's following to true
+        if kind = 35:
+            set settings's viewport margin to rule's number
         increment index
 
 to get UI appearance {UI appearance reference:appearance} resolved for {floating-point number:viewport} using {UI palette:palette}:

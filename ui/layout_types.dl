@@ -57,6 +57,8 @@ class:
         content as a string
         lines as a pointer to UI text line
         gutter width as a floating-point number
+        scrolling as a boolean
+        scroll grip as a floating-point number
         text source as UI text source
         text height as a floating-point number
         text width as a floating-point number

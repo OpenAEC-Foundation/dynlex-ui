@@ -2,10 +2,17 @@ import view.dl
 import view_lookup.dl
 import text_lines.dl
 import document_forms.dl
+import text_folding.dl
+import animation.dl
+import shapes.dl
 
 to keep the UI caret visible in {a pointer to UI layout:layout} within {UI bounds:box} in {a pointer to UI view:view}:
     set limit to the maximum of 0.0 and (layout's text height - box's height)
     set layout's scroll position to the minimum of limit and (layout's scroll position)
+    if layout's scrolling:
+        set layout's scroll target to the minimum of limit and (layout's scroll target)
+        set layout's scroll position to UI value (layout's scroll position) approaching (layout's scroll target) at speed 18.0 in view
+        set layout's scrolling to layout's scroll position != layout's scroll target
     set horizontal to the maximum of 0.0 and ((layout's text width - box's width) + 2.0)
     set layout's text scroll to the minimum of horizontal and (layout's text scroll)
     if (view's reveal caret = false) or (view's selection's caret source != (the address of (layout's text source))):
@@ -13,9 +20,12 @@ to keep the UI caret visible in {a pointer to UI layout:layout} within {UI bound
     set position to view's selection's caret
     if view's selection's composing:
         set position to view's selection's composition start + view's selection's composition caret
+    if layout's appearance's structured:
+        expand UI folds containing position in layout using view
     reveal UI text byte position in layout within box
 
 to [reveal UI text byte] {integer:position} [in] {a pointer to UI layout:layout} [within] {UI bounds:box}:
+    set layout's scrolling to false
     set line to layout's lines
     loop while line != @intrinsic("construct", a pointer to UI text line):
         if UI row line contains caret position:
@@ -38,10 +48,16 @@ to scroll the UI document in {a pointer to UI view:view}:
             set clip to the UI form text bounds of editor in (editor's bounds)
             set limit to the maximum of 0.0 and (editor's text height - clip's height)
             set horizontal to the maximum of 0.0 and (editor's text width - clip's width)
-            set destination to the minimum of limit and (the maximum of 0.0 and (editor's scroll position + view's scroll y))
+            set start to editor's scroll target if editor's scrolling, else editor's scroll position
+            set destination to the minimum of limit and (the maximum of 0.0 and (start + view's scroll y))
             set sideways to the minimum of horizontal and (the maximum of 0.0 and (editor's text scroll + view's scroll x))
-            if (destination != editor's scroll position) or (sideways != editor's text scroll):
-                set editor's scroll position to destination
+            if (destination != start) or (sideways != editor's text scroll):
+                if editor's appearance's following or editor's appearance's structured:
+                    set editor's scroll target to destination
+                    set editor's scrolling to true
+                    set view's reveal caret to false
+                else:
+                    set editor's scroll position to destination
                 set editor's text scroll to sideways
                 set view's damaged to true
                 return nothing
@@ -71,3 +87,52 @@ to reveal UI layout {a pointer to UI layout:target layout} in {a pointer to UI v
         set target to (top + box's height) - view's height
     set limit to the maximum of 0.0 and (view's layout's bounds' height - view's height)
     set view's layout's scroll target to the minimum of limit and (the maximum of 0.0 and target)
+
+to get [the UI text thumb for] {a pointer to UI layout:layout} [within] {UI bounds:clip}:
+    set height to the minimum of (clip's height) and (the maximum of 20.0 and ((clip's height * clip's height) / layout's text height))
+    set fraction to layout's scroll position / (layout's text height - clip's height)
+    return UI box at (clip's x + clip's width + 1.0) (clip's y + (clip's height - height) * fraction) sized 6.0 height
+
+to [draw UI text scrollbar for] {a pointer to UI layout:layout} [within] {UI bounds:clip} [on] {UI frame:frame}:
+    if layout's text height <= clip's height:
+        return nothing
+    set thumb to the UI text thumb for layout within clip
+    set style to layout's appearance
+    set track to UI ink between (style's background) and (style's foreground) at 0.10
+    set ink to UI ink between (style's background) and (style's foreground) at (0.65 if frame's view's scroll capture = layout, else 0.38)
+    draw a rounded UI box (UI box at (thumb's x) (clip's y) sized (thumb's width) (clip's height)) with radius 3.0 in track on frame
+    draw a rounded UI box thumb with radius 3.0 in ink on frame
+
+to get [handle UI text scrollbar at] {UI point:point} [in] {a pointer to UI view:view}:
+    set layout to view's scroll capture
+    set starting to layout = (0 as a pointer to UI layout)
+    if starting:
+        if (view's down = false) or view's was down:
+            return false
+        set layout to view's hot
+        if layout = (0 as a pointer to UI layout):
+            return false
+        if (layout's appearance's following or layout's appearance's structured) = false:
+            return false
+    else if view's down = false:
+        set view's scroll capture to 0 as a pointer to UI layout
+        set view's damaged to true
+        return true
+    set clip to the UI form text bounds of layout in (layout's painted bounds)
+    if (layout's text height <= clip's height) or (clip's height <= 20.0):
+        return false
+    set thumb to the UI text thumb for layout within clip
+    if starting:
+        if (point's x < (thumb's x - 3.0)) or ((point's y < clip's y) or (point's y > (clip's y + clip's height))):
+            return false
+        set view's scroll capture to layout
+        set layout's scroll grip to point's y - thumb's y
+        if (layout's scroll grip < 0.0) or (layout's scroll grip > thumb's height):
+            set layout's scroll grip to thumb's height / 2.0
+    set fraction to ((point's y - clip's y) - layout's scroll grip) / (clip's height - thumb's height)
+    clamp fraction between 0.0 and 1.0
+    set layout's scrolling to false
+    set layout's scroll position to fraction * (layout's text height - clip's height)
+    set view's reveal caret to false
+    set view's damaged to true
+    return true

@@ -137,6 +137,11 @@ Documents also support responsive fields, switches, choice lists, rich paragraph
 source-anchored selection, multiline editing and undo/redo.
 Use `show line numbers` in a multiline control's appearance to add a gutter.
 Clicking a number selects the entire source line, including any wrapped rows.
+Add `show code structure` for indentation guides and folding. Use `follow output`
+for a log that follows new text while the scrollbar is at the bottom. Both
+styles provide a draggable scrollbar and respect reduced motion. The rule
+`fill viewport leaving 240` sets the height to the viewport height minus 240
+pixels, subject to the control's minimum height.
 The code editor, source panes and language-service integration live in [dynlex-ide](https://github.com/OpenAEC-Foundation/dynlex-ide).
 
 Host capabilities use `ui/services.dl`. Applications receive a `UI service provider`

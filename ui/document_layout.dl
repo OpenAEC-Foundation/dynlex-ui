@@ -1,5 +1,6 @@
 import document_declarations.dl
 import text_layout.dl
+import text_folding.dl
 import text.dl
 import images.dl
 import layout_visibility.dl
@@ -78,6 +79,7 @@ to reflow document UI layout {a pointer to UI layout:layout} within {floating-po
     if explicit geometry and (node's width > 0):
         set width to node's width as a floating-point number
     set layout's available width to width
+    set {previous height} to layout's bounds' height
     set left to (available - width) / 2.0
     if layout's canvas width > 0.0:
         set width to the minimum of width and layout's canvas width
@@ -87,8 +89,14 @@ to reflow document UI layout {a pointer to UI layout:layout} within {floating-po
         return nothing
     set inner to the maximum of 1.0 and (width - (appearance's padding * 2.0))
     set {text control} to the UI element node is a text control
+    set follow to false
     if (((((((node's kind = 2) or (node's kind = 17)) or (node's kind = 34)) or (node's kind = 42)) or (node's kind = 43)) or text control) or (node's kind = 46)) or (node's kind = 33):
-        set layout's content to (the UI value for node in (view's instance))'s text
+        set content to (the UI value for node in (view's instance))'s text
+        if appearance's following and (content != layout's content):
+            set bottom to layout's text height - (previous height - appearance's padding * 2.0)
+            set offset to layout's scroll target if layout's scrolling, else layout's scroll position
+            set follow to ((previous height = 0.0) or ((offset + 1.0) >= bottom)) and (view's scroll capture != layout)
+        set layout's content to content
         set layout's rich to (node's kind = 42) and (node's count > 0)
         set layout's typeface to a document UI font for appearance in view
         if layout's rich:
@@ -101,7 +109,7 @@ to reflow document UI layout {a pointer to UI layout:layout} within {floating-po
                     set view's selection's composition to ""
                     set view's selection's anchor to the UI text boundary at or before (view's selection's anchor) in (layout's content)
                     set view's selection's caret to the UI text boundary at or before (view's selection's caret) in (layout's content)
-                    set view's reveal caret to true
+                    set view's reveal caret to appearance's following = false
                 else:
                     clear UI selection in view
             set source's text to layout's content
@@ -114,6 +122,8 @@ to reflow document UI layout {a pointer to UI layout:layout} within {floating-po
         if (node's kind = 17) and (appearance's unwrapped = false):
             set span to the maximum of 1.0 and (inner - 52.0)
         set count to the number of wrapped UI rows in layout within span
+        if appearance's structured:
+            arrange UI blocks in layout using view
         set layout's text width to 0.0
         set line to layout's lines
         loop while line != @intrinsic("construct", a pointer to UI text line):
@@ -258,10 +268,15 @@ to reflow document UI layout {a pointer to UI layout:layout} within {floating-po
     set layout's bounds' height to the maximum of (layout's bounds' height) and (appearance's minimum height)
     if appearance's height > 0.0:
         set layout's bounds' height to appearance's height
+    if appearance's viewport margin > 0.0:
+        set layout's bounds' height to the maximum of (appearance's minimum height) and ((view's height as a floating-point number) - appearance's viewport margin)
     if explicit geometry and (node's height > 0):
         set layout's bounds' height to node's height as a floating-point number
     if layout's canvas height > 0.0:
         set layout's bounds' height to layout's canvas height
+    if follow:
+        set layout's scroll position to the maximum of 0.0 and (layout's text height - (layout's bounds' height - appearance's padding * 2.0))
+        set layout's scrolling to false
     if appearance's fitted width or natural group width:
         set fitted to layout's text width + appearance's padding * 2.0
         set child to layout's first

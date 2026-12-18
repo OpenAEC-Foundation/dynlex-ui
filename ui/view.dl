@@ -28,6 +28,7 @@ class:
         typed text as a string
         scroll x as a floating-point number
         scroll y as a floating-point number
+        scroll capture as a pointer to UI layout
         seconds as a floating-point number
         closed as a boolean
         drawable as a boolean

@@ -20,19 +20,42 @@ to [draw UI line numbers for] {a pointer to UI layout:layout} [beside] {UI bound
         loop while (row != (0 as a pointer to UI text line)) and (row's start <= position):
             set active to row's number
             set row to row's next
-    set ink to UI ink between (style's background) and (style's foreground) at 0.60
+    set ink to UI ink between (style's background) and (style's foreground) at 0.65
     set border to UI ink between (style's background) and (style's foreground) at 0.16
     draw a rounded UI box (UI box at (clip's x - 8.0) (clip's y) sized 1.0 (clip's height)) with radius 0.0 in border on frame
     set row to layout's lines
     set previous to 0
     loop while (row != (0 as a pointer to UI text line)) and ((top + row's top) < (clip's y + clip's height)):
         set y to top + row's top
-        if (row's number != previous) and ((y + row's height) > clip's y):
+        if (row's hidden = false) and ((row's number != previous) and ((y + row's height) > clip's y)):
             set label to the string form of (row's number)
-            set right to clip's x - 16.0
+            set right to clip's x - (28.0 if style's structured, else 16.0)
             set color to style's foreground if (row's number = active), else ink
             draw UI text label at (right - (the width of label using (layout's typeface))) (y + row's ascent) with (layout's typeface) in color on frame
+            if row's foldable:
+                set x to clip's x - 17.0
+                set middle to y + (row's height / 2.0)
+                set left to a UI point at (x - 3.5) and (middle - 1.5)
+                set center to a UI point at x and (middle + 2.0)
+                set last to a UI point at (x + 3.5) and (middle - 1.5)
+                if row's folded:
+                    set left to a UI point at (x - 1.5) and (middle - 3.5)
+                    set center to a UI point at (x + 2.0) and middle
+                    set last to a UI point at (x - 1.5) and (middle + 3.5)
+                draw a UI stroke from left to center with width 1.5 from color to color on frame
+                draw a UI stroke from center to last with width 1.5 from color to color on frame
         set previous to row's number
         set row to row's next
     set view's selectable to selectable
     restore UI clip saved in view on frame
+
+to [draw UI indent guides for] {a pointer to UI text line:row} [in] {a pointer to UI layout:layout} [at] {floating-point number:left} {floating-point number:top} [on] {UI frame:frame}:
+    if row's indent <= 0:
+        return nothing
+    set style to layout's appearance
+    set ink to UI ink between (style's background) and (style's foreground) at 0.15
+    set width to the width of " " using (layout's typeface)
+    set column to 0
+    loop while column < row's indent:
+        draw a rounded UI box (UI box at (left + width * column) top sized 1.0 (row's height)) with radius 0.0 in ink on frame
+        set column to column + 4

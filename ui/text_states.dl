@@ -50,6 +50,13 @@ class:
 
 class:
     patterns:
+        UI folded block
+    members:
+        offset as an integer
+        next as a pointer to UI folded block
+
+class:
+    patterns:
         UI text state
     members:
         text as a string
@@ -59,6 +66,8 @@ class:
         colors as a pointer to UI text color span
         last color as a pointer to UI text color span
         mark layers as a pointer to UI text mark layer
+        folds as a pointer to UI folded block
+        folded text as a string
 
 to [exchange UI text states between] {a pointer to UI text state:left} [and] {a pointer to UI text state:right}:
     set previous to the value at left
@@ -111,6 +120,10 @@ to release UI text marks {a pointer to UI text state:state}:
     set state's mark layers to @intrinsic("construct", a pointer to UI text mark layer)
 
 to [clear UI text state] {a pointer to UI text state:state}:
+    loop while state's folds != (0 as a pointer to UI folded block):
+        set block to state's folds
+        set state's folds to block's next
+        deallocate block
     release UI text edits state's undo
     release UI text edits state's redo
     release UI text colors state

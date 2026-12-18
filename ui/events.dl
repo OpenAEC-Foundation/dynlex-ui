@@ -32,6 +32,9 @@ to handle UI input in {a pointer to UI view:view}:
     if hot != view's hot:
         set view's damaged to true
     set view's hot to hot
+    if handle UI text scrollbar at cursor in view:
+        set view's was down to view's down
+        return nothing
     refresh UI focus in view
     set shape to 0
     if hot != @intrinsic("construct", a pointer to UI layout):
@@ -47,6 +50,9 @@ to handle UI input in {a pointer to UI view:view}:
             set shape to 2
     if view's selection's dragging:
         set shape to 2
+    if hot != (0 as a pointer to UI layout):
+        if (hot's gutter width > 0.0) and (cursor's x < (hot's painted bounds' x + hot's appearance's padding + hot's gutter width)):
+            set shape to 1
     if shape != view's cursor shape:
         set view's cursor shape to shape
         @intrinsic("call pointer", view's driver's cursor, nothing, view, shape)

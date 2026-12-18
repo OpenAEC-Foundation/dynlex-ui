@@ -6,6 +6,11 @@ class:
         UI text line
     members:
         number as an integer
+        indent as an integer
+        foldable as a boolean
+        folded as a boolean
+        fold end as an integer
+        hidden as a boolean
         start as an integer
         end as an integer
         width as a floating-point number

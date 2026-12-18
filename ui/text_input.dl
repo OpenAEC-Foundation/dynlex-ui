@@ -111,7 +111,13 @@ to get [select UI numbered line at] {UI point:point} [in] {a pointer to UI layou
     loop while row != (0 as a pointer to UI text line):
         if first's number != row's number:
             set first to row
-        if y < (row's top + row's height):
+        if (row's hidden = false) and (y < (row's top + row's height)):
+            if first's foldable and (point's x >= (clip's x - 22.0)):
+                toggle UI fold at first in layout using view
+                clear UI selection in view
+                set view's selection's anchor source and view's selection's caret source to the address of (layout's text source)
+                set view's selection's anchor and view's selection's caret to first's start
+                return true
             loop while (row's next != (0 as a pointer to UI text line)) and (row's next's number = row's number):
                 set row to row's next
             clear UI selection in view

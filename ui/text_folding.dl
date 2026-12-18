@@ -1,0 +1,119 @@
+# A fold belongs to the buffer. Its rows keep their source offsets while hidden.
+import view.dl
+import text_lines.dl
+
+to [move UI folds in] {a pointer to UI text state:state}:
+    set old to state's folded text
+    set text to state's text
+    if old = text:
+        return nothing
+    set prefix to 0
+    set limit to the minimum of (old's length) and (text's length)
+    loop while (prefix < limit) and ((the character at prefix in old) = (the character at prefix in text)):
+        increment prefix
+    set suffix to 0
+    loop while ((suffix + prefix) < limit) and ((the character at ((old's length - suffix) - 1) in old) = (the character at ((text's length - suffix) - 1) in text)):
+        increment suffix
+    set link to the address of (state's folds)
+    loop while (the value at link) != (0 as a pointer to UI folded block):
+        set block to the value at link
+        if (block's offset > prefix) and (block's offset < (old's length - suffix)):
+            set the value at link to block's next
+            deallocate block
+        else:
+            if block's offset >= (old's length - suffix):
+                set block's offset to block's offset + (text's length - old's length)
+            set link to the address of (block's next)
+    set state's folded text to text
+
+to [position UI blocks in] {a pointer to UI layout:layout}:
+    set row to layout's lines
+    set top to 0.0
+    set cutoff to 0
+    set owner to 0
+    loop while row != (0 as a pointer to UI text line):
+        set row's top to top
+        set row's hidden to (row's number != owner) and (row's start < cutoff)
+        if row's hidden = false:
+            set top to top + row's height
+            if row's folded:
+                set owner to row's number
+                set cutoff to row's fold end
+        set row to row's next
+    set layout's text height to top
+
+to [arrange UI blocks in] {a pointer to UI layout:layout} [using] {a pointer to UI view:view}:
+    set state to the address of ((the UI value for (layout's node) in (view's instance))'s text state)
+    if state's folds != (0 as a pointer to UI folded block):
+        move UI folds in state
+    set row to layout's lines
+    set header to 0 as a pointer to UI text line
+    set text to layout's content
+    set number to 0
+    loop while row != (0 as a pointer to UI text line):
+        if row's number != number:
+            set number to row's number
+            set index to row's start
+            loop while (index < text's length) and (((the character at index in text) = (32 as a byte)) or ((the character at index in text) = (9 as a byte))):
+                set code to (the character at index in text) as an integer
+                set row's indent to row's indent + (4 if code = 9, else 1)
+                increment index
+            if (index = text's length) or ((the character at index in text) = (10 as a byte)):
+                set row's indent to -1
+            else:
+                if header != (0 as a pointer to UI text line):
+                    set header's foldable to row's indent > header's indent
+                set header to row
+        else:
+            set row's indent to -1
+        set row to row's next
+    set row to layout's lines
+    set link to the address of (state's folds)
+    loop while (the value at link) != (0 as a pointer to UI folded block):
+        set block to the value at link
+        loop while (row != (0 as a pointer to UI text line)) and (row's start < block's offset):
+            set row to row's next
+        if (row = (0 as a pointer to UI text line)) or ((row's start != block's offset) or (row's foldable = false)):
+            set the value at link to block's next
+            deallocate block
+        else:
+            set row's folded to true
+            set after to row's next
+            loop while (after != (0 as a pointer to UI text line)) and ((after's indent < 0) or (after's indent > row's indent)):
+                set after to after's next
+            set row's fold end to (text's length + 1) if after = (0 as a pointer to UI text line), else after's start
+            set link to the address of (block's next)
+    position UI blocks in layout
+
+to [toggle UI fold at] {a pointer to UI text line:row} [in] {a pointer to UI layout:layout} [using] {a pointer to UI view:view}:
+    set state to the address of ((the UI value for (layout's node) in (view's instance))'s text state)
+    set link to the address of (state's folds)
+    loop while ((the value at link) != (0 as a pointer to UI folded block)) and ((the value at link)'s offset < row's start):
+        set link to the address of ((the value at link)'s next)
+    if row's folded:
+        set block to the value at link
+        set the value at link to block's next
+        deallocate block
+        set row's folded to false
+    else:
+        set block to @intrinsic("construct", UI folded block, row's start, the value at link)
+        set the value at link to storage for one slot initialized with block
+        set state's folded text to state's text
+    if state's folds = (0 as a pointer to UI folded block):
+        set state's folded text to ""
+    invalidate view's instance
+
+to [expand UI folds containing] {integer:offset} [in] {a pointer to UI layout:layout} [using] {a pointer to UI view:view}:
+    set row to layout's lines
+    set changed to false
+    loop while (row != (0 as a pointer to UI text line)) and (row's start < offset):
+        set last to row
+        if row's folded:
+            loop while (last's next != (0 as a pointer to UI text line)) and (last's next's number = row's number):
+                set last to last's next
+        if row's folded and ((offset > last's end) and (offset < row's fold end)):
+            toggle UI fold at row in layout using view
+            set changed to true
+        set row to row's next
+    if changed:
+        position UI blocks in layout
