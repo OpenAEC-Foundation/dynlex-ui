@@ -5,6 +5,7 @@ class:
     patterns:
         UI text line
     members:
+        number as an integer
         start as an integer
         end as an integer
         width as a floating-point number

@@ -135,6 +135,8 @@ composition works in single-line fields, plain multiline text areas and source e
 cancellation and undo; read-only content does not activate the text input bridge.
 Documents also support responsive fields, switches, choice lists, rich paragraphs,
 source-anchored selection, multiline editing and undo/redo.
+Use `show line numbers` in a multiline control's appearance to add a gutter.
+Clicking a number selects the entire source line, including any wrapped rows.
 The code editor, source panes and language-service integration live in [dynlex-ide](https://github.com/OpenAEC-Foundation/dynlex-ide).
 
 Host capabilities use `ui/services.dl`. Applications receive a `UI service provider`

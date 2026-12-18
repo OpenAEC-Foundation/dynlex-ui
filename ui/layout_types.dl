@@ -56,6 +56,7 @@ class:
         typeface as UI font
         content as a string
         lines as a pointer to UI text line
+        gutter width as a floating-point number
         text source as UI text source
         text height as a floating-point number
         text width as a floating-point number

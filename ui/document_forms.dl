@@ -6,12 +6,12 @@ import control_presentation.dl
 
 to get [the UI form text bounds of] {a pointer to UI layout:layout} [in] {UI bounds:box}:
     set padding to layout's appearance's padding
-    set width to the maximum of 1.0 and (box's width - padding * 2.0)
+    set width to the maximum of 1.0 and ((box's width - padding * 2.0) - layout's gutter width)
     if layout's node's kind = 17:
         set width to the maximum of 1.0 and (width - 52.0)
     if layout's node's kind = 34:
         set width to the maximum of 1.0 and (width - 24.0)
-    return UI box at (box's x + padding) (box's y + padding) sized width (the maximum of 1.0 and (box's height - padding * 2.0))
+    return UI box at ((box's x + padding) + layout's gutter width) (box's y + padding) sized width (the maximum of 1.0 and (box's height - padding * 2.0))
 
 to [draw UI form decoration for] {a pointer to UI layout:layout} [in] {UI bounds:box} [on] {UI frame:frame}:
     set view to frame's view

@@ -12,6 +12,7 @@ import document_forms.dl
 import canvas_rendering.dl
 import range_rendering.dl
 import document_command_rendering.dl
+import line_numbers.dl
 
 to draw document UI layout {a pointer to UI layout:layout} at {floating-point number:x} {floating-point number:y} in {a pointer to UI view:view} on {UI frame:frame}:
     set appearance to the UI appearance of layout displayed in view
@@ -61,10 +62,12 @@ to draw document UI layout {a pointer to UI layout:layout} at {floating-point nu
         set view's selectable to (((kind != 2) and (kind != 17)) and (kind != 34)) and (kind != 43)
         set view's text source to the address of (layout's text source)
         set clip to the UI form text bounds of layout in box
-        set saved to a UI clip restricted to clip in view on frame
         if text control:
             keep the UI caret visible in layout within clip in view
             set top to top - layout's scroll position
+            if layout's gutter width > 0.0:
+                draw UI line numbers for layout beside clip starting at top on frame
+        set saved to a UI clip restricted to clip in view on frame
         set line to layout's lines
         set colors to @intrinsic("construct", a pointer to UI text color span)
         if text control:
@@ -72,7 +75,7 @@ to draw document UI layout {a pointer to UI layout:layout} at {floating-point nu
             if value's colored text = layout's text source's text:
                 set colors to value's colors
         loop while line != @intrinsic("construct", a pointer to UI text line):
-            set left to box's x + appearance's padding
+            set left to clip's x
             if text control:
                 set left to left - layout's text scroll
             if appearance's centered:

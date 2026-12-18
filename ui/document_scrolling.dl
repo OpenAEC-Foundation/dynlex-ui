@@ -1,6 +1,7 @@
 import view.dl
 import view_lookup.dl
 import text_lines.dl
+import document_forms.dl
 
 to keep the UI caret visible in {a pointer to UI layout:layout} within {UI bounds:box} in {a pointer to UI view:view}:
     set limit to the maximum of 0.0 and (layout's text height - box's height)
@@ -34,9 +35,9 @@ to scroll the UI document in {a pointer to UI view:view}:
     if view's hot != @intrinsic("construct", a pointer to UI layout):
         if the UI element (view's hot's node) is multiline:
             set editor to view's hot
-            set height to editor's bounds' height - editor's appearance's padding * 2.0
-            set limit to the maximum of 0.0 and (editor's text height - height)
-            set horizontal to the maximum of 0.0 and (editor's text width - (editor's bounds' width - editor's appearance's padding * 2.0))
+            set clip to the UI form text bounds of editor in (editor's bounds)
+            set limit to the maximum of 0.0 and (editor's text height - clip's height)
+            set horizontal to the maximum of 0.0 and (editor's text width - clip's width)
             set destination to the minimum of limit and (the maximum of 0.0 and (editor's scroll position + view's scroll y))
             set sideways to the minimum of horizontal and (the maximum of 0.0 and (editor's text scroll + view's scroll x))
             if (destination != editor's scroll position) or (sideways != editor's text scroll):

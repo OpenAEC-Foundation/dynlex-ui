@@ -1,0 +1,38 @@
+import clipping.dl
+import shapes.dl
+import text_lines.dl
+
+# Draw only the first visual row of each logical line. The gutter has its
+# own clip so it follows vertical scrolling but stays fixed horizontally.
+to [draw UI line numbers for] {a pointer to UI layout:layout} [beside] {UI bounds:clip} [starting at] {floating-point number:top} [on] {UI frame:frame}:
+    set view to frame's view
+    set style to layout's appearance
+    set bounds to UI box at (clip's x - layout's gutter width) (clip's y) sized (layout's gutter width) (clip's height)
+    set saved to a UI clip restricted to bounds in view on frame
+    set selectable to view's selectable
+    set view's selectable to false
+    set active to 0
+    if view's selection's caret source = (the address of (layout's text source)):
+        set position to view's selection's caret
+        if view's selection's composing:
+            set position to view's selection's composition start + view's selection's composition caret
+        set row to layout's lines
+        loop while (row != (0 as a pointer to UI text line)) and (row's start <= position):
+            set active to row's number
+            set row to row's next
+    set ink to UI ink between (style's background) and (style's foreground) at 0.60
+    set border to UI ink between (style's background) and (style's foreground) at 0.16
+    draw a rounded UI box (UI box at (clip's x - 8.0) (clip's y) sized 1.0 (clip's height)) with radius 0.0 in border on frame
+    set row to layout's lines
+    set previous to 0
+    loop while (row != (0 as a pointer to UI text line)) and ((top + row's top) < (clip's y + clip's height)):
+        set y to top + row's top
+        if (row's number != previous) and ((y + row's height) > clip's y):
+            set label to the string form of (row's number)
+            set right to clip's x - 16.0
+            set color to style's foreground if (row's number = active), else ink
+            draw UI text label at (right - (the width of label using (layout's typeface))) (y + row's ascent) with (layout's typeface) in color on frame
+        set previous to row's number
+        set row to row's next
+    set view's selectable to selectable
+    restore UI clip saved in view on frame

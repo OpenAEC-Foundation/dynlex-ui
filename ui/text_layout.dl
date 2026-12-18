@@ -1,12 +1,23 @@
 # Line breaks retain offsets into the original source, including skipped spaces.
 import document_fonts.dl
 import text_lines.dl
+import text_content.dl
 import paragraph_layout.dl
 import lib/utf8.dl
 
-to get the number of wrapped UI rows in {a pointer to UI layout:layout} within {floating-point number:width}:
+to get the number of wrapped UI rows in {a pointer to UI layout:layout} within {floating-point number:available}:
     release UI text lines in layout
     set content to layout's content
+    set layout's gutter width to 0.0
+    if layout's appearance's numbered and (the UI element (layout's node) is multiline):
+        set total to 1
+        loop index from 0 to (content's length):
+            if (the character at index in content) = (10 as a byte):
+                increment total
+        set digits to the maximum of 2 and ((the string form of total)'s length)
+        set layout's gutter width to ((the width of "0" using (layout's typeface)) * digits) + 16.0
+    set width to the maximum of 1.0 and (available - layout's gutter width)
+    set ordinal to 1
     set start to 0
     set {line count} to 0
     set previous to @intrinsic("construct", a pointer to UI text line)
@@ -73,6 +84,7 @@ to get the number of wrapped UI rows in {a pointer to UI layout:layout} within {
                     set next to end
                     set offset to end
         set line to storage for one slot initialized with (a new UI text line)
+        set line's number to ordinal
         set line's start to start
         set line's end to end
         set line's width to the width from start to end in UI paragraph layout
@@ -85,6 +97,8 @@ to get the number of wrapped UI rows in {a pointer to UI layout:layout} within {
             set previous's next to line
         set previous to line
         increment line count
+        if (next > end) and ((the character at end in content) = (10 as a byte)):
+            increment ordinal
         set more to (next < content's length) or ((next = content's length) and (end < next))
         set start to next
     set layout's text height to top

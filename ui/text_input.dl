@@ -5,6 +5,7 @@ import hit_testing.dl
 import lib/unicode.dl
 import text_content.dl
 import key_handling.dl
+import document_forms.dl
 
 # Selection anchors are byte offsets on Unicode scalar boundaries.
 to get the UI text hit at {UI point:point} in {a pointer to UI view:view} limited to {a pointer to UI text source:scope}:
@@ -100,8 +101,34 @@ to select UI text at {UI point:point} in {a pointer to UI text run:run} extendin
     set view's selection's vertical to false
     set view's reveal caret to true
 
+to get [select UI numbered line at] {UI point:point} [in] {a pointer to UI layout:layout} [using] {a pointer to UI view:view}:
+    set clip to the UI form text bounds of layout in (layout's painted bounds)
+    if (point's x >= clip's x) or ((point's y < clip's y) or (point's y >= (clip's y + clip's height))):
+        return false
+    set y to (point's y - clip's y) + layout's scroll position
+    set row to layout's lines
+    set first to row
+    loop while row != (0 as a pointer to UI text line):
+        if first's number != row's number:
+            set first to row
+        if y < (row's top + row's height):
+            loop while (row's next != (0 as a pointer to UI text line)) and (row's next's number = row's number):
+                set row to row's next
+            clear UI selection in view
+            set view's selection's anchor source and view's selection's caret source to the address of (layout's text source)
+            set view's selection's anchor to row's end
+            if row's next != (0 as a pointer to UI text line):
+                set view's selection's anchor to row's next's start
+            set view's selection's caret to first's start
+            return true
+        set row to row's next
+    return false
+
 to handle UI text pointer at {UI point:point} over {a pointer to UI layout:hot} in {a pointer to UI view:view}:
     if (view's down != view's was down) and view's down:
+        if (hot != (0 as a pointer to UI layout)) and (hot's gutter width > 0.0):
+            if (view's selection's composing = false) and (select UI numbered line at point in hot using view):
+                return nothing
         set run to the UI text hit at point in view limited to (view's selection's limit)
         if hot != @intrinsic("construct", a pointer to UI layout):
             if (the UI element (hot's node) is interactive in (view's instance)) and ((the UI element (hot's node) is a text control) = false):
