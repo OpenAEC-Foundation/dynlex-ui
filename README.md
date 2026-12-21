@@ -157,6 +157,38 @@ screen-reader semantic tree are not implemented. Native glyph coverage comes fro
 font fallback for missing glyphs. Browser font masks are clipped before rasterization,
 so long fields do not allocate textures as wide as their entire contents.
 
+## Graphs and drawings
+
+Import `ui/graph.dl` in a UI project. Create the graph once, keep it in
+your application state and paint it in a canvas callback. See the runnable
+[readings example](examples/graphs/main.dl) and its [canvas](examples/graphs/chart.dl).
+
+```dynlex
+set chart to a line graph
+add 8 to graph chart labeled "Mon"
+add 14 to graph chart labeled "Tue"
+add 10 to graph chart labeled "Wed"
+```
+
+In the paint callback use `draw graph chart on this canvas`. Free the graph
+when the application releases it. For columns, use `a column graph`. For
+free drawing, start with `a graph drawing` and add shapes. The same calls
+can annotate a graph. Coordinates are fractions of the plot measured from
+the top left. Dot radii use pixels.
+
+```dynlex
+set ink to graph ink 47 157 219
+draw graph box at 0.1 0.3 sized 0.2 0.4 in ink on chart
+draw graph line from 0.3 0.5 to 0.7 0.5 in ink on chart
+draw graph dot at 0.7 0.5 with radius 5.0 in ink on chart
+draw graph text "Target" at 0.72 0.5 in ink on chart
+```
+
+The drawing descriptions come from `lib/graph.dl`. A debugger view can
+produce the same drawings without importing a windowing system. For custom
+interaction, `draw UI graph` returns the measured plot bounds. Pass those
+bounds and the point count to `the UI graph sample at` to locate a sample.
+
 ## Tests
 
 Import `testing/driver.dl` in UI test programs to use `the test UI driver`. It

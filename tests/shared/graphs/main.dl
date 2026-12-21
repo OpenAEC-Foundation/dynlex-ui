@@ -1,0 +1,54 @@
+import lib/text.dl
+import ../../../testing/driver.dl
+import ../../../examples/graphs/chart.dl
+
+set graph to UI box at 40.0 10.0 sized 240.0 112.0
+require condition ((the UI graph tick at row 1 between 1.0 and 7.0) = 5.5) reporting "A fractional tick was misplaced"
+require condition ((the UI graph tick at row 3 between -7.0 and -1.0) = -5.5) reporting "A negative tick was misplaced"
+require condition ((the UI graph axis value for -0.125) = "-0.125") reporting "Negative fraction lost precision"
+require condition ((the UI graph axis value for 0.00000025) = "2.5e-7") reporting "Tiny values appeared as zero"
+require condition ((the UI graph axis value for 4500000000.0) = "4.5e9") reporting "Large values did not fit"
+require condition ((the UI graph axis value for 0.0) = "0") reporting "The zero label was lost"
+set flat to the UI graph axis labels between -3.0 and -3.0
+require condition ((the item at 2 in flat) = "-3") reporting "A constant series needs a centered label"
+require condition (((the item at 0 in flat)'s length) = 0) reporting "A constant series repeated its value"
+set close to the UI graph axis labels between 1000000000.0 and 1000000004.0
+require condition ((the item at 1 in close) = "1000000003") reporting "Rounding hid changes to a large value"
+set plot to the UI graph bounds in graph with margin 32.0
+require condition ((the UI graph x for 0 in plot with 1 points) = 168.0) reporting "A single sample should be centered"
+require condition ((the UI graph x for 0 in plot with 3 points) = 72.0) reporting "Grid missed the first sample"
+require condition ((the UI graph x for 2 in plot with 3 points) = 264.0) reporting "Grid missed the last sample"
+require condition ((the UI graph sample at (a UI point at 41.0 and 80.0) in plot with 1 points) = 0) reporting "Single sample was unreachable"
+require condition ((the UI graph sample at (a UI point at 119.0 and 80.0) in plot with 3 points) = 0) reporting "Left of the midpoint picked the wrong sample"
+require condition ((the UI graph sample at (a UI point at 121.0 and 15.0) in plot with 3 points) = 1) reporting "Right of the midpoint picked the wrong sample"
+require condition ((the UI graph height for 7.0 between 6.0 and 8.0) = 0.5) reporting "A positive series lost its scale"
+require condition ((the UI graph sample at (a UI point at 48.0 and 30.0) in plot with 2 points) = 0) reporting "First sample was unreachable"
+require condition ((the UI graph sample at (a UI point at 277.0 and 30.0) in plot with 2 points) = 1) reporting "Last sample was unreachable"
+require condition ((the UI graph height for -5.0 between -5.0 and 10.0) = 0.0) reporting "Negative minimum did not reach the bottom"
+require condition ((the UI graph height for 0.0 between 0.0 and 0.0) = 0.5) reporting "A flat zero series must be centered"
+require condition ((the UI graph height for 0.0 between -10.0 and 10.0) = 0.5) reporting "A mixed series misplaced its baseline"
+require condition ((the UI graph height for 8.0 between 0.0 and 8.0) = 1.0) reporting "Positive peak did not reach the top"
+require condition ((the UI graph height for -6.0 between -8.0 and 0.0) = 0.25) reporting "The negative point had the wrong height"
+loop slot from 0 to 16:
+    set center to a UI point at (the UI graph x for slot in plot with 16 points) and 50.0
+    require condition ((the UI graph sample at center in plot with 16 points) = slot) reporting "Incorrect point hit across a full history"
+
+set chart to the example readings
+set instance to an instance of graph example with state chart
+set view to a UI view of (the address of instance) sized 400 by 280 using font "regular" with the test UI driver
+ignore update UI view (the address of view)
+set surface to view's window as a pointer to test UI surface
+require condition ((surface's drawn contains "Mon") and (surface's drawn contains "Fri")) reporting "The application did not draw both ends of the graph"
+set other to a column graph
+add -2 to graph other labeled "loss"
+add 6 to graph other labeled "gain"
+draw graph text "Target" at 0.1 0.2 in (graph ink 255 180 30) on other
+set instance's state to other as a pointer
+request a UI redraw in (the address of view)
+ignore update UI view (the address of view)
+require condition ((surface's drawn contains "loss") and (surface's drawn contains "Target")) reporting "Custom graph layer missing"
+close the address of view
+close the address of instance
+free chart
+free other
+print line "Graphs passed"

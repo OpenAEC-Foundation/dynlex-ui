@@ -1,0 +1,231 @@
+# Shared by application canvases and the UI graph inspector.
+import lib/graph.dl
+import shapes.dl
+import clipping.dl
+
+to get [the UI graph tick at row] {integer:row} [between] {floating-point number:low} [and] {floating-point number:high}:
+    if row = 0:
+        return high
+    if row = 4:
+        return low
+    set fraction to (row as a floating-point number) / 4.0
+    return ((1.0 - fraction) * high) + (fraction * low)
+
+to get [the UI graph axis value for] {floating-point number:value}:
+    set magnitude to the absolute value of value
+    if (magnitude = 0.0) or (0.001 <= magnitude < 1000000.0):
+        return the string form of value
+    set exponent to 0
+    loop while magnitude >= 10.0:
+        set magnitude to magnitude / 10.0
+        increment exponent
+    loop while magnitude < 1.0:
+        multiply magnitude by 10.0
+        decrement exponent
+    if magnitude >= 9.999995:
+        set magnitude to 1.0
+        increment exponent
+    if value < 0.0:
+        set magnitude to -magnitude
+    return formatted "{magnitude}e{exponent}"
+
+to get [the UI graph bounds in] {UI bounds:box} [with margin] {floating-point number:margin}:
+    set left to the minimum of margin and (box's width * 0.6)
+    set right to the minimum of 16.0 and (box's width / 5.0)
+    return UI box at (box's x + left) (box's y + 12.0) sized ((box's width - left) - right) (box's height - 40.0)
+
+to get [the UI graph x for] {integer:index} [in] {UI bounds:plot} [with] {integer:count} [points]:
+    if count = 1:
+        return plot's x + (plot's width / 2.0)
+    return plot's x + ((plot's width * (index as a floating-point number)) / ((count - 1) as a floating-point number))
+
+# The full height of the chart selects the nearest sample, including the margins.
+to get [the UI graph sample at] {UI point:cursor} [in] {UI bounds:plot} [with] {integer:count} [points]:
+    if cursor's x <= plot's x:
+        return 0
+    if cursor's x >= (plot's x + plot's width):
+        return count - 1
+    set progress to (cursor's x - plot's x) / plot's width
+    return ((progress * ((count - 1) as a floating-point number)) + 0.5) as an integer
+
+# Normalize before subtracting opposite extremes.
+to get [the UI graph height for] {floating-point number:value} [between] {floating-point number:low} [and] {floating-point number:high}:
+    if high = low:
+        return 0.5
+    if (low >= 0.0) or (high <= 0.0):
+        return (value - low) / (high - low)
+    set scale to the maximum of high and (-low)
+    set bottom to low / scale
+    return ((value / scale) - bottom) / ((high / scale) - bottom)
+
+to [draw a UI graph horizontal guide at] {floating-point number:y} [in] {UI bounds:plot} [using] {UI paint:ink} [opacity] {integer:opacity} [on] {UI frame:frame}:
+    set left to a UI point at (plot's x) and y
+    set right to a UI point at (plot's x + plot's width) and y
+    draw a UI stroke from left to right with width 1.0 opacity opacity from ink to ink on frame
+
+to [draw a UI graph vertical guide at] {floating-point number:x} [in] {UI bounds:plot} [using] {UI paint:ink} [opacity] {integer:opacity} [on] {UI frame:frame}:
+    set top to a UI point at x and (plot's y)
+    set bottom to a UI point at x and (plot's y + plot's height)
+    draw a UI stroke from top to bottom with width 1.0 opacity opacity from ink to ink on frame
+
+to get [the UI graph axis labels between] {floating-point number:low} [and] {floating-point number:high}:
+    set empty to the string form of ""
+    set labels to [empty, empty, empty, empty, empty]
+    if low = high:
+        store (the UI graph axis value for low) into labels at 2
+        return labels
+    set previous to the string form of ""
+    set precise to false
+    loop row from 0 to 5:
+        set value to the UI graph tick at row row between low and high
+        set label to the UI graph axis value for value
+        if label = previous:
+            set precise to true
+        store label into labels at row
+        set previous to label
+    # Keep close values distinct even when the compact formatter rounds them alike.
+    if precise:
+        set previous to the string form of ""
+        loop row from 0 to 5:
+            set value to the UI graph tick at row row between low and high
+            set label to the round trip decimal form of value
+            store ((the string form of "") if (label = previous), else label) into labels at row
+            set previous to label
+    return labels
+
+to get [draw the UI graph value axis in] {UI bounds:box} [using] {UI font:typeface} [with] {integer:columns} [columns] [between] {floating-point number:low} [and] {floating-point number:high} [on] {UI frame:frame}:
+    set labels to the UI graph axis labels between low and high
+    set margin to 24.0
+    loop row from 0 to 5:
+        set width to the width of (the item at row in labels) using typeface
+        set margin to the maximum of margin and (width + 16.0)
+    set plot to the UI graph bounds in box with margin margin
+    if columns > 1:
+        set step to plot's width / (columns as a floating-point number)
+        set plot's x to plot's x + (step / 2.0)
+        set plot's width to plot's width - step
+    set ink to frame's view's theme's muted
+    set offset to (typeface's ascent - typeface's descent) / 2.0
+    loop row from 0 to 5:
+        set label to the item at row in labels
+        if label's length > 0:
+            set y to plot's y + ((plot's height / 4.0) * (row as a floating-point number))
+            draw a UI graph horizontal guide at y in plot using ink opacity 62 on frame
+            set x to (plot's x - 9.0) - (the width of label using typeface)
+            draw UI text label at x (y + offset) with typeface in ink on frame
+    return plot
+
+to [draw the UI graph label axis in] {UI bounds:box} [using] {UI font:typeface} [over] {UI bounds:plot} [for] {a pointer to JSON value:history} [on] {UI frame:frame}:
+    set ink to frame's view's theme's muted
+    set limit to (box's x + box's width) - 4.0
+    set baseline to (plot's y + plot's height) + 18.0
+    # Reserve both ends of a dense history, giving the latest reading priority.
+    set {first label} to the JSON text named "label" in (the JSON value at index 0 in history)
+    set {first width} to the width of (first label) using typeface
+    set {first left} to the maximum of (box's x + 4.0) and (plot's x - (first width / 2.0))
+    set reserved to (first left + first width) + 8.0
+    set index to history's length - 1
+    loop while index >= 0:
+        set x to the UI graph x for index in plot with (history's length) points
+        draw a UI graph vertical guide at x in plot using ink opacity 62 on frame
+        set label to the JSON text named "label" in (the JSON value at index index in history)
+        set width to the width of label using typeface
+        set left to the maximum of (box's x + 4.0) and (x - (width / 2.0))
+        if index = (history's length - 1):
+            set left to the minimum of left and (limit - width)
+        if ((left + width) <= limit) and ((index = 0) or (index = (history's length - 1)) or (left >= reserved)):
+            draw UI text label at left baseline with typeface in ink on frame
+            set limit to left - 8.0
+        decrement index
+
+to get [the UI graph ink for] {a pointer to JSON value:mark} [using] {UI paint:accent}:
+    set rgb to (the JSON number named "ink" in mark) as an integer
+    if rgb = -1:
+        return accent
+    return UI ink (rgb / 65536) ((rgb / 256) mod 256) (rgb mod 256)
+
+to [paint UI graph shapes from] {a pointer to JSON value:graph} [in] {UI bounds:plot} [using] {UI font:typeface} [and] {UI paint:accent} [on] {UI frame:frame}:
+    set shapes to the JSON member named "shapes" in graph
+    loop index from 0 to shapes's length:
+        set shape to the JSON value at index index in shapes
+        set kind to the JSON text named "kind" in shape
+        set ink to the UI graph ink for shape using accent
+        set x to plot's x + (plot's width * (the JSON number named "x" in shape))
+        set y to plot's y + (plot's height * (the JSON number named "y" in shape))
+        set a to the JSON number named "a" in shape
+        set b to the JSON number named "b" in shape
+        set point to a UI point at x and y
+        if kind = "box":
+            set box to UI box at x y sized (a * plot's width) (b * plot's height)
+            draw a rounded UI box box with radius 0.0 in ink on frame
+        else if kind = "line":
+            set target to a UI point at (plot's x + (a * plot's width)) and (plot's y + (b * plot's height))
+            draw a UI stroke from point to target with width 2.0 from ink to ink on frame
+        else if kind = "dot":
+            draw a UI disc at point with radius a from ink to ink opacity 255 on frame
+        else:
+            require condition (kind = "text") reporting "Unknown graph shape"
+            draw UI text (the JSON text named "text" in shape) at x y with typeface in ink on frame
+
+to get [draw UI graph] {a pointer to JSON value:graph} [within] {UI bounds:box} [using] {UI font:typeface} [accent] {UI paint:accent} [background] {UI paint:background} [inspecting] {integer:selection} [on] {UI frame:frame}:
+    set view to frame's view
+    set saved to a UI clip restricted to box in view on frame
+    set series to the JSON member named "points" in graph
+    if series's length = 0:
+        paint UI graph shapes from graph in box using typeface and accent on frame
+        restore UI clip saved in view on frame
+        return box
+    set columns to (the JSON text named "style" in graph) = "columns"
+    set count to series's length if columns, else 0
+    set low to the JSON number named "value" in (the JSON value at index 0 in series)
+    set high to low
+    if columns:
+        set low to the minimum of low and 0.0
+        set high to the maximum of high and 0.0
+    loop index from 1 to series's length:
+        set sample to the JSON number named "value" in (the JSON value at index index in series)
+        set low to the minimum of low and sample
+        set high to the maximum of high and sample
+    set plot to draw the UI graph value axis in box using typeface with count columns between low and high on frame
+    draw the UI graph label axis in box using typeface over plot for series on frame
+    set bottom to plot's y + plot's height
+    set baseline to bottom
+    if columns or ((low < 0.0) and (high > 0.0)):
+        set baseline to bottom - (plot's height * (the UI graph height for 0.0 between low and high))
+        draw a UI graph horizontal guide at baseline in plot using (view's theme's muted) opacity 160 on frame
+    set previous to a UI point at (plot's x) and bottom
+    loop index from 0 to series's length:
+        set mark to the JSON value at index index in series
+        set ink to the UI graph ink for mark using accent
+        set sample to the JSON number named "value" in mark
+        set x to the UI graph x for index in plot with (series's length) points
+        set y to bottom - (plot's height * (the UI graph height for sample between low and high))
+        set point to a UI point at x and y
+        set active to index = selection
+        if active:
+            draw a UI graph horizontal guide at y in plot using ink opacity 148 on frame
+            draw a UI graph vertical guide at x in plot using ink opacity 148 on frame
+        if columns:
+            set step to plot's width
+            if count > 1:
+                set step to plot's width / ((count - 1) as a floating-point number)
+            set width to the minimum of 46.0 and (step * 0.72)
+            set height to the maximum of 1.0 and (the absolute value of (baseline - y))
+            set column to UI box at (x - (width / 2.0)) (the minimum of y and baseline) sized width height
+            draw a rounded UI box column with radius (the minimum of 2.0 and (width / 2.0)) in ink on frame
+        else if index > 0:
+            draw a UI stroke from previous to point with width 2.0 from ink to ink on frame
+        if active:
+            draw a UI disc at point with radius 6.0 from background to background opacity 255 on frame
+        if active or (columns = false):
+            set radius to 4.0 if (active or (index = (series's length - 1))), else 2.5
+            draw a UI disc at point with radius radius from ink to ink opacity 255 on frame
+        set previous to point
+    paint UI graph shapes from graph in plot using typeface and accent on frame
+    restore UI clip saved in view on frame
+    return plot
+
+to [draw graph] {a pointer to JSON value:graph} [on] {a pointer to UI canvas frame:canvas}:
+    set frame to canvas's frame
+    set view to frame's view
+    ignore (draw UI graph graph within (canvas's bounds) using (view's small) accent (view's theme's accent) background (view's theme's background) inspecting -1 on frame)

@@ -1,0 +1,20 @@
+import ../../ui/graph.dl
+import ../../ui/declarations.dl
+
+appearance graph area:
+    height is 220
+
+document graph example:
+    surface "Readings" using graph area
+    code:
+        when painting the "Readings" canvas:
+            draw graph (this canvas's instance's state as a pointer to JSON value) on this canvas
+
+to get [the example readings]:
+    set chart to a line graph
+    add 8 to graph chart labeled "Mon"
+    add 14 to graph chart labeled "Tue"
+    add 10 to graph chart labeled "Wed"
+    add 21 to graph chart labeled "Thu"
+    add 12 to graph chart labeled "Fri"
+    return chart
