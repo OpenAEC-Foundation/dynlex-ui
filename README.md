@@ -184,9 +184,20 @@ draw graph dot at 0.7 0.5 with radius 5.0 in ink on chart
 draw graph text "Target" at 0.72 0.5 in ink on chart
 ```
 
+Column charts can show a reference level and a pair of connected columns.
+Each annotation uses zero-based column indices and follows the data scale.
+
+```dynlex
+set chart to a column graph
+add 8 to graph chart labeled "Mon"
+add 14 to graph chart labeled "Tue"
+mark graph column 0 labeled "Goal" in (graph ink 255 174 47) on chart
+connect graph columns 0 and 1 labeled "8 < 14" in (graph ink 49 173 247) on chart
+```
+
 The drawing descriptions come from `lib/graph.dl`. A debugger view can
 produce the same drawings without importing a windowing system. For custom
-interaction, `draw UI graph` returns the measured plot bounds. Pass those
+interaction, `draw UI graph` returns the bounds between sample centers. Pass those
 bounds and the point count to `the UI graph sample at` to locate a sample.
 
 ## Tests

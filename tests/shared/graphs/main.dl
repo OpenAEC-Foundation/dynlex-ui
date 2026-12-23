@@ -15,6 +15,15 @@ require condition (((the item at 0 in flat)'s length) = 0) reporting "A constant
 set close to the UI graph axis labels between 1000000000.0 and 1000000004.0
 require condition ((the item at 1 in close) = "1000000003") reporting "Rounding hid changes to a large value"
 set plot to the UI graph bounds in graph with margin 32.0
+for each count in [1, 2, 8, 24]:
+    set cells to the UI graph centers for count columns in plot
+    require condition (((plot's x) = 72.0) and ((plot's width) = 192.0)) reporting "Centering the bars modified the grid"
+    loop slot from 0 to count:
+        set x to the UI graph x for slot in cells with count points
+        set width to the UI graph column width for count in plot
+        require condition (((x - (width / 2.0)) >= plot's x) and ((x + (width / 2.0)) <= (plot's x + plot's width))) reporting "A column crossed the grid"
+        set cursor to a UI point at x and 20.0
+        require condition ((the UI graph sample at cursor in cells with count points) = slot) reporting "A bar and its target disagree"
 require condition ((the UI graph x for 0 in plot with 1 points) = 168.0) reporting "A single sample should be centered"
 require condition ((the UI graph x for 0 in plot with 3 points) = 72.0) reporting "Grid missed the first sample"
 require condition ((the UI graph x for 2 in plot with 3 points) = 264.0) reporting "Grid missed the last sample"
@@ -43,10 +52,13 @@ set other to a column graph
 add -2 to graph other labeled "loss"
 add 6 to graph other labeled "gain"
 draw graph text "Target" at 0.1 0.2 in (graph ink 255 180 30) on other
+mark graph column 1 labeled "Goal" in (graph ink 240 162 25) on other
+connect graph columns 0 and 1 labeled "-2 < 6" in (graph ink 33 154 240) on other
 set instance's state to other as a pointer
 request a UI redraw in (the address of view)
 ignore update UI view (the address of view)
 require condition ((surface's drawn contains "loss") and (surface's drawn contains "Target")) reporting "Custom graph layer missing"
+require condition ((surface's drawn contains "Goal") and (surface's drawn contains "-2 < 6")) reporting "Reference or connector label missing"
 close the address of view
 close the address of instance
 free chart
